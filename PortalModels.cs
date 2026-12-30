@@ -143,6 +143,78 @@ namespace PortalDeck
 
             return Icon.FromHandle(bmp.GetHicon());
         }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct ICONINFO
+        {
+            public bool fIcon;
+            public int xHotspot;
+            public int yHotspot;
+            public IntPtr hbmMask;
+            public IntPtr hbmColor;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr CreateIconIndirect(ref ICONINFO piconinfo);
+
+        [DllImport("gdi32.dll")]
+        private static extern bool DeleteObject(IntPtr hObject);
+
+        public static System.Windows.Input.Cursor CreateGrabCursor(bool grabbing = false)
+        {
+            var bmp = new Bitmap(24, 24);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using var fill = new SolidBrush(System.Drawing.Color.White);
+                using var outline = new System.Drawing.Pen(System.Drawing.Color.FromArgb(20, 20, 26), 1.6f);
+
+                if (!grabbing)
+                {
+                    // Открытая ладонь (Grab)
+                    int[] fx = { 5, 8, 11, 14 };
+                    int[] fh = { 7, 9, 9, 7 };
+                    int[] fy = { 5, 3, 3, 5 };
+                    for (int i = 0; i < 4; i++)
+                    {
+                        g.FillRectangle(fill, fx[i], fy[i], 3, fh[i]);
+                        g.DrawRectangle(outline, fx[i], fy[i], 3, fh[i]);
+                    }
+                    g.FillEllipse(fill, 4, 10, 14, 10);
+                    g.DrawEllipse(outline, 4, 10, 14, 10);
+                    g.FillRectangle(fill, 2, 11, 4, 5);
+                    g.DrawRectangle(outline, 2, 11, 4, 5);
+                }
+                else
+                {
+                    // Сжатый кулак (Grabbing)
+                    g.FillEllipse(fill, 5, 8, 13, 11);
+                    g.DrawEllipse(outline, 5, 8, 13, 11);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        g.FillRectangle(fill, 6 + i * 3, 7, 3, 4);
+                        g.DrawRectangle(outline, 6 + i * 3, 7, 3, 4);
+                    }
+                }
+            }
+
+            var info = new ICONINFO
+            {
+                fIcon = false,
+                xHotspot = 12,
+                yHotspot = 12,
+                hbmMask = bmp.GetHbitmap(),
+                hbmColor = bmp.GetHbitmap()
+            };
+
+            IntPtr ptr = CreateIconIndirect(ref info);
+            DeleteObject(info.hbmMask);
+            DeleteObject(info.hbmColor);
+            bmp.Dispose();
+
+            return CursorInteropHelper.Create(new Microsoft.Win32.SafeHandles.SafeFileHandle(ptr, true));
+        }
+
     }
         public static class SteamCoverService
     {
