@@ -66,9 +66,10 @@
     </Window.Resources>
 
     <Grid>
-        <!-- Основной монолитный контейнер виджета -->
+        <!-- Основной контейнер виджета: перетаскивается за любое пустое место и шапку -->
         <Border Name="MainCard" Background="#EC18181D" BorderBrush="#33FFFFFF" BorderThickness="1.5"
-                CornerRadius="16" Margin="2" MouseRightButtonUp="Widget_MouseRightButtonUp">
+                CornerRadius="16" Margin="2" MouseLeftButtonDown="DragArea_MouseDown"
+                MouseRightButtonUp="Widget_MouseRightButtonUp">
             <Grid>
                 <!-- 1. ОБЫЧНЫЙ РЕЖИМ ОКНА -->
                 <Grid Name="NormalModeGrid">
@@ -78,8 +79,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- Шапка -->
-                    <Grid Name="HeaderDragGrid" Grid.Row="0" Margin="14,0,10,0" Background="Transparent" Cursor="Hand"
-                          MouseLeftButtonDown="DragArea_MouseDown">
+                    <Grid Name="HeaderDragGrid" Grid.Row="0" Margin="14,0,10,0" Background="Transparent">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
@@ -124,7 +124,7 @@
                     </Grid>
                                         <!-- Сетка файлов -->
                     <ScrollViewer Name="ContentArea" Grid.Row="1" VerticalScrollBarVisibility="Hidden" Margin="10,2,10,10"
-                                  Background="Transparent" Cursor="Hand" MouseLeftButtonDown="DragArea_MouseDown">
+                                  Background="Transparent">
                         <ItemsControl Name="FilesList">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -155,10 +155,8 @@
                     </ScrollViewer>
                 </Grid>
 
-                <!-- 2. КОМПАКТНЫЙ СКРУГЛЁННЫЙ КВАДРАТ ДЛЯ РЕЖИМА ИГРОВОГО ЛАУНЧЕРА (без растягивания) -->
-                <Grid Name="LauncherTileGrid" Visibility="Collapsed" Background="Transparent" Cursor="Hand"
-                      MouseLeftButtonDown="DragArea_MouseDown">
-                    <!-- Маленький индикатор цвета в левом верхнем углу -->
+                <!-- 2. КОМПАКТНЫЙ СКРУГЛЁННЫЙ КВАДРАТ ДЛЯ РЕЖИМА ИГРОВОГО ЛАУНЧЕРА -->
+                <Grid Name="LauncherTileGrid" Visibility="Collapsed" Background="Transparent">
                     <Button Name="BtnMiniColor" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top"
                             Margin="10,10,0,0" Click="BtnColorWheel_Click" Cursor="Hand" ToolTip="Выбрать цвет">
                         <Button.Template>
@@ -168,14 +166,17 @@
                         </Button.Template>
                     </Button>
 
-                    <!-- Две кнопки по центру: запустить лаунчер (▶) и настройки (⚙) -->
+                    <!-- Две кнопки по центру: векторный геймпад (запуск лаунчера) и настройки (⚙) -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,6,0,0">
-                        <Button Name="BtnLaunchBig" Content="▶" Click="BtnToggle_Click" Width="40" Height="40" Margin="0,0,6,0"
-                                Cursor="Hand" Foreground="White" FontSize="16" ToolTip="Открыть игровой лаунчер">
+                        <Button Name="BtnLaunchBig" Click="BtnToggle_Click" Width="42" Height="40" Margin="0,0,6,0"
+                                Cursor="Hand" ToolTip="Открыть игровой лаунчер">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border Background="#66000000" BorderBrush="#55FFFFFF" BorderThickness="1.2" CornerRadius="11">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <!-- Векторная иконка геймпада -->
+                                        <Path Data="M6,9 C3.8,9 2,10.8 2,13 L2,17 C2,18.7 3.3,20 5,20 C6.2,20 7.2,19.3 7.7,18.3 L8.8,16 L15.2,16 L16.3,18.3 C16.8,19.3 17.8,20 19,20 C20.7,20 22,18.7 22,17 L22,13 C22,10.8 20.2,9 18,9 Z M7,11.5 L8.5,11.5 L8.5,13 L10,13 L10,14.5 L8.5,14.5 L8.5,16 L7,16 L7,14.5 L5.5,14.5 L5.5,13 L7,13 Z M16.5,12 A1,1 0 1 1 16.5,14 A1,1 0 1 1 16.5,12 Z M18.8,13.5 A1,1 0 1 1 18.8,15.5 A1,1 0 1 1 18.8,13.5 Z"
+                                              Fill="White" Width="22" Height="16" Stretch="Uniform"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                 </ControlTemplate>
                             </Button.Template>
