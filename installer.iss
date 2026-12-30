@@ -23,3 +23,6 @@ Name: "{group}\PortalDeck"; Filename: "{app}\PortalDeck.exe"
 
 [Run]
 Filename: "{app}\PortalDeck.exe"; Description: "Запустить PortalDeck"; Flags: nowait postinstall skipifsilent
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{userappdata}\PortalDeck"
