@@ -169,8 +169,13 @@ namespace PortalDeck
             catch { }
         }
 
-        private void ExitApp()
+         private void ExitApp()
         {
+            foreach (var p in _config.Portals)
+            {
+                FolderHelper.SetFolderHidden(p.FolderPath, false);
+            }
+
             _notifyIcon.Dispose();
             System.Windows.Application.Current.Shutdown();
         }
