@@ -1,4 +1,4 @@
-<WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
+<Window x:Class="PortalDeck.GameLauncherWindow" WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Background="#0B0C10" Foreground="White" Topmost="True"
