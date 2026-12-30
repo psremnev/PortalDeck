@@ -1,0 +1,70 @@
+<Window x:Class="PortalDeck.GameLauncherWindow"
+        xmlns="http://microsoft.com"
+        xmlns:x="http://microsoft.com"
+        WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
+        Background="#F20D0D12" Foreground="White" Topmost="True"
+        KeyDown="Window_KeyDown" PreviewMouseWheel="Window_MouseWheel">
+    <Grid>
+        <!-- Верхняя панель: подсказка Esc слева, название по центру, шестерёнка справа -->
+        <Grid VerticalAlignment="Top" Height="64" Margin="28,16,28,0">
+            <Border Background="#22FFFFFF" CornerRadius="8" Padding="12,6" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <TextBlock Name="TxtEscHint" Text="Для выхода Esc" Foreground="#D4D4D8" FontSize="13" FontWeight="SemiBold"/>
+            </Border>
+
+            <TextBlock Name="TxtLauncherTitle" Text="Игры" FontSize="22" FontWeight="Bold" Foreground="White"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+            <Button Name="BtnSettings" Content="⚙" Click="BtnSettings_Click" Width="40" Height="40"
+                    HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand" Foreground="White" FontSize="18">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="#22FFFFFF" CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </Grid>
+
+        <!-- Выпадающая панель настроек в режиме лаунчера -->
+        <Border Name="SettingsPanel" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Margin="0,78,28,0" Width="280" Background="#18181D" BorderBrush="#32323C" BorderThickness="1.5"
+                CornerRadius="12" Padding="14" Panel.ZIndex="10">
+            <StackPanel>
+                <CheckBox Name="ChkAutoHide" Content="Автоскрытие оригинала" Foreground="#E4E4E7" FontSize="13"
+                          Margin="0,0,0,10" Cursor="Hand" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+
+                <CheckBox Name="ChkGameMode" Content="Игровой лаунчер" Foreground="#E4E4E7" FontSize="13"
+                          Margin="0,0,0,8" Cursor="Hand" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+
+                <CheckBox Name="ChkSteamCovers" Content="Обложки из Steam" Foreground="#A1A1AA" FontSize="13"
+                          Margin="20,0,0,12" Cursor="Hand" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+
+                <Button Name="BtnDeleteWidget" Content="🗑 Убрать виджет (вернуть папку)" Click="BtnDeleteWidget_Click"
+                        Padding="10,7" FontSize="12" Background="#2A181A" Foreground="#F87171" BorderThickness="0" Cursor="Hand"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Карусель карточек игр -->
+        <Grid VerticalAlignment="Center" HorizontalAlignment="Center">
+            <StackPanel Name="CarouselPanel" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        </Grid>
+
+        <!-- Нижняя панель: название выбранной игры и кнопка запуска -->
+        <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,44">
+            <TextBlock Name="TxtSelectedGame" Text="" FontSize="26" FontWeight="Bold" Foreground="White"
+                       HorizontalAlignment="Center" Margin="0,0,0,14"/>
+            <Button Name="BtnPlay" Content="▶ Запустить (Enter)" Click="BtnPlay_Click" Padding="28,12"
+                    FontSize="15" FontWeight="SemiBold" Background="#0D9488" Foreground="White"
+                    HorizontalAlignment="Center" Cursor="Hand">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </StackPanel>
+    </Grid>
+</Window>
