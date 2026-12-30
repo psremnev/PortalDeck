@@ -78,7 +78,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- Шапка -->
-                    <Grid Grid.Row="0" Margin="14,0,10,0" Background="Transparent" Cursor="Hand"
+                    <Grid Name="HeaderDragGrid" Grid.Row="0" Margin="14,0,10,0" Background="Transparent" Cursor="Hand"
                           MouseLeftButtonDown="DragArea_MouseDown">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
