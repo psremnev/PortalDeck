@@ -17,6 +17,7 @@ namespace PortalDeck
         private bool _isInitializing = true;
         private List<PortalFileItem> _allItems = new();
         private FileSystemWatcher? _watcher;
+        private DateTime _settingsClosedAt = DateTime.MinValue;
 
         private static readonly System.Windows.Input.Cursor GrabCursor = FolderHelper.CreateGrabCursor(false);
         private static readonly System.Windows.Input.Cursor GrabbingCursor = FolderHelper.CreateGrabCursor(true);
@@ -30,6 +31,7 @@ namespace PortalDeck
         public PortalWidget(PortalConfig portal, string lang, Action onChanged, Action<PortalWidget> onRemove)
         {
             InitializeComponent();
+            SettingsPopup.Closed += (_, _) => _settingsClosedAt = DateTime.Now;
             _portal = portal;
             _lang = lang;
             _onChanged = onChanged;
@@ -372,9 +374,13 @@ namespace PortalDeck
 
         private void BtnSettings_Click(object sender, RoutedEventArgs e)
         {
+            if ((DateTime.Now - _settingsClosedAt).TotalMilliseconds < 200)
+                return;
+
+            SettingsPopup.PlacementTarget = _portal.IsGameLauncher ? BtnMiniSettings : BtnSettings;
             SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
         }
-
+        
         private void Setting_Changed(object sender, RoutedEventArgs e)
         {
             if (_isInitializing) return;
