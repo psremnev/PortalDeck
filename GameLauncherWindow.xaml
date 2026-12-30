@@ -5,7 +5,25 @@
         Background="#F20D0D12" Foreground="White" Topmost="True"
         KeyDown="Window_KeyDown" PreviewMouseWheel="Window_MouseWheel">
     <Grid>
-        <!-- Верхняя панель: подсказка Esc слева, название по центру, шестерёнка справа -->
+        <!-- Фоновый слой лаунчера (арт из Steam или своя картинка) -->
+        <Grid IsHitTestVisible="False">
+            <Image Name="ImgBgHero" Stretch="UniformToFill" Opacity="0.45">
+                <Image.Effect>
+                    <BlurEffect Radius="18"/>
+                </Image.Effect>
+            </Image>
+            <Border>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#CC0D0D12" Offset="0"/>
+                        <GradientStop Color="#990D0D12" Offset="0.5"/>
+                        <GradientStop Color="#EE0D0D12" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+        </Grid>
+
+        <!-- Верхняя панель -->
         <Grid VerticalAlignment="Top" Height="64" Margin="28,16,28,0">
             <Border Background="#22FFFFFF" CornerRadius="8" Padding="12,6" HorizontalAlignment="Left" VerticalAlignment="Center">
                 <TextBlock Name="TxtEscHint" Text="Для выхода Esc" Foreground="#D4D4D8" FontSize="13" FontWeight="SemiBold"/>
@@ -39,6 +57,18 @@
 
                 <CheckBox Name="ChkSteamCovers" Content="Обложки из Steam" Foreground="#A1A1AA" FontSize="13"
                           Margin="20,0,0,12" Cursor="Hand" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+
+                <TextBlock Name="LblBgMode" Text="Фон лаунчера:" Foreground="#A1A1AA" FontSize="12" Margin="0,2,0,6"/>
+                <RadioButton Name="RbBgDark" Content="Тёмный" Foreground="#E4E4E7" FontSize="12.5" Margin="0,0,0,5"
+                             GroupName="BgMode" Checked="BgMode_Changed"/>
+                <RadioButton Name="RbBgSteam" Content="Фон игры из Steam" Foreground="#E4E4E7" FontSize="12.5" Margin="0,0,0,5"
+                             GroupName="BgMode" Checked="BgMode_Changed"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <RadioButton Name="RbBgCustom" Content="Своя картинка" Foreground="#E4E4E7" FontSize="12.5"
+                                 GroupName="BgMode" VerticalAlignment="Center" Checked="BgMode_Changed"/>
+                    <Button Name="BtnPickBg" Content="📂" Click="BtnPickBg_Click" Margin="8,0,0,0" Padding="6,2"
+                            Background="#24242C" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                </StackPanel>
 
                 <Button Name="BtnDeleteWidget" Content="🗑 Убрать виджет (вернуть папку)" Click="BtnDeleteWidget_Click"
                         Padding="10,7" FontSize="12" Background="#2A181A" Foreground="#F87171" BorderThickness="0" Cursor="Hand"/>
