@@ -177,7 +177,7 @@ namespace PortalDeck
                     BtnPlay.Background = new SolidColorBrush(color);
             }
             catch { }
-        }
+        }int start = Math.Max
 
         private async Task LoadAllCoversAsync()
         {
@@ -191,7 +191,8 @@ namespace PortalDeck
                 }
             }
         }
-                private void RenderCarousel()
+        
+        private void RenderCarousel()
         {
             CarouselPanel.Children.Clear();
             if (_items.Count == 0)
@@ -212,14 +213,14 @@ namespace PortalDeck
             var accentBrush = new SolidColorBrush(accentColor);
 
             int start = Math.Max(0, _selectedIndex - 1);
-            int end = Math.Min(_items.Count - 1, _selectedIndex + 5);
+            int end = Math.Min(_items.Count - 1, _selectedIndex + 12);
 
             for (int idx = start; idx <= end; idx++)
             {
                 var item = _items[idx];
                 bool isSelected = idx == _selectedIndex;
-                double w = isSelected ? 220 : 155;
-                double h = isSelected ? 330 : 232;
+                double w = isSelected ? 260 : 185;
+                double h = isSelected ? 390 : 278;
 
                 var pair = PosterGradients[Math.Abs(item.DisplayName.GetHashCode()) % PosterGradients.Length];
 
