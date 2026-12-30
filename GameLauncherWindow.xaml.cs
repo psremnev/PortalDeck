@@ -18,6 +18,16 @@ namespace PortalDeck
         private int _selectedIndex;
         private bool _isInitializing = true;
 
+        private static readonly (System.Windows.Media.Color C1, System.Windows.Media.Color C2)[] PosterGradients =
+        {
+            (System.Windows.Media.Color.FromRgb(15, 23, 42), System.Windows.Media.Color.FromRgb(13, 148, 136)),
+            (System.Windows.Media.Color.FromRgb(30, 27, 75), System.Windows.Media.Color.FromRgb(124, 58, 237)),
+            (System.Windows.Media.Color.FromRgb(49, 16, 47), System.Windows.Media.Color.FromRgb(219, 39, 119)),
+            (System.Windows.Media.Color.FromRgb(23, 37, 84), System.Windows.Media.Color.FromRgb(37, 99, 235)),
+            (System.Windows.Media.Color.FromRgb(6, 44, 34), System.Windows.Media.Color.FromRgb(5, 150, 105)),
+            (System.Windows.Media.Color.FromRgb(69, 26, 3), System.Windows.Media.Color.FromRgb(217, 119, 6))
+        };
+
         public GameLauncherWindow(PortalConfig portal, List<PortalFileItem> items, string lang,
             Action onSettingsChanged, Action onRemoveWidget)
         {
@@ -28,7 +38,6 @@ namespace PortalDeck
             _onSettingsChanged = onSettingsChanged;
             _onRemoveWidget = onRemoveWidget;
 
-            TxtLauncherTitle.Text = _portal.Title;
             ApplyAccentColor();
             ApplyLanguage();
 
@@ -37,9 +46,16 @@ namespace PortalDeck
             ChkSteamCovers.IsChecked = _portal.FetchSteamCovers;
             ChkSteamCovers.Visibility = _portal.IsGameLauncher ? Visibility.Visible : Visibility.Collapsed;
 
-            RbBgDark.IsChecked = _portal.LauncherBgMode == "dark";
-            RbBgSteam.IsChecked = _portal.LauncherBgMode == "steam";
-            RbBgCustom.IsChecked = _portal.LauncherBgMode == "custom";
+            foreach (ComboBoxItem item in CmbBgPreset.Items)
+            {
+                if (item.Tag?.ToString() == _portal.LauncherBgMode)
+                {
+                    CmbBgPreset.SelectedItem = item;
+                    break;
+                }
+            }
+            if (CmbBgPreset.SelectedItem == null) CmbBgPreset.SelectedIndex = 0;
+
             _isInitializing = false;
 
             RenderCarousel();
@@ -58,10 +74,7 @@ namespace PortalDeck
             ChkAutoHide.Content = ru ? "Автоскрытие оригинала" : "Auto-hide original folder";
             ChkGameMode.Content = ru ? "Игровой лаунчер" : "Game launcher mode";
             ChkSteamCovers.Content = ru ? "Обложки из Steam" : "Fetch Steam covers";
-            LblBgMode.Text = ru ? "Фон лаунчера:" : "Launcher background:";
-            RbBgDark.Content = ru ? "Тёмный" : "Dark";
-            RbBgSteam.Content = ru ? "Фон игры из Steam" : "Steam game background";
-            RbBgCustom.Content = ru ? "Своя картинка" : "Custom image";
+            LblBgMode.Text = ru ? "Обои лаунчера:" : "Launcher wallpaper:";
             BtnDeleteWidget.Content = ru ? "🗑 Убрать виджет (вернуть папку)" : "🗑 Remove widget (restore folder)";
         }
 
@@ -70,7 +83,10 @@ namespace PortalDeck
             try
             {
                 var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(_portal.AccentHex);
-                BtnPlay.Background = new SolidColorBrush(color);
+                if (color.R < 40 && color.G < 40 && color.B < 45)
+                    BtnPlay.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(13, 148, 136));
+                else
+                    BtnPlay.Background = new SolidColorBrush(color);
             }
             catch { }
         }
@@ -103,9 +119,10 @@ namespace PortalDeck
             TxtSelectedGame.Text = _items[_selectedIndex].DisplayName;
 
             var accentColor = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(_portal.AccentHex);
+            if (accentColor.R < 40 && accentColor.G < 40 && accentColor.B < 45)
+                accentColor = System.Windows.Media.Color.FromRgb(20, 184, 166);
             var accentBrush = new SolidColorBrush(accentColor);
 
-            // Лента Steam Deck UI: активная крупная карточка слева, остальные в ряд справа
             int start = Math.Max(0, _selectedIndex - 1);
             int end = Math.Min(_items.Count - 1, _selectedIndex + 5);
 
@@ -123,10 +140,9 @@ namespace PortalDeck
                     Margin = new Thickness(0, 0, 18, 0),
                     VerticalAlignment = System.Windows.VerticalAlignment.Bottom,
                     CornerRadius = new CornerRadius(14),
-                    Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 25, 32)),
                     BorderBrush = isSelected ? accentBrush : new SolidColorBrush(System.Windows.Media.Color.FromArgb(45, 255, 255, 255)),
                     BorderThickness = new Thickness(isSelected ? 3 : 1),
-                    Opacity = isSelected ? 1.0 : 0.72,
+                    Opacity = isSelected ? 1.0 : 0.75,
                     ClipToBounds = true,
                     Cursor = System.Windows.Input.Cursors.Hand
                 };
@@ -137,29 +153,48 @@ namespace PortalDeck
                 }
                 else
                 {
-                    var stack = new StackPanel
+                    // Красивая градиентная заглушка постера (как в макете)
+                    var pair = PosterGradients[Math.Abs(item.DisplayName.GetHashCode()) % PosterGradients.Length];
+                    card.Background = new LinearGradientBrush(pair.C1, pair.C2, 45);
+
+                    var grid = new Grid();
+                    var iconCircle = new Border
                     {
+                        Width = isSelected ? 84 : 60,
+                        Height = isSelected ? 84 : 60,
+                        CornerRadius = new CornerRadius(42),
+                        Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(55, 0, 0, 0)),
+                        HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                         VerticalAlignment = System.Windows.VerticalAlignment.Center,
-                        HorizontalAlignment = System.Windows.HorizontalAlignment.Center
+                        Margin = new Thickness(0, 0, 0, 32),
+                        Child = new System.Windows.Controls.Image
+                        {
+                            Source = item.Icon,
+                            Width = isSelected ? 48 : 34,
+                            Height = isSelected ? 48 : 34
+                        }
                     };
-                    stack.Children.Add(new System.Windows.Controls.Image
+                    grid.Children.Add(iconCircle);
+
+                    var bottomPlate = new Border
                     {
-                        Source = item.Icon,
-                        Width = isSelected ? 68 : 48,
-                        Height = isSelected ? 68 : 48,
-                        Margin = new Thickness(0, 0, 0, 12)
-                    });
-                    stack.Children.Add(new TextBlock
-                    {
-                        Text = item.DisplayName,
-                        Foreground = System.Windows.Media.Brushes.White,
-                        FontSize = isSelected ? 15 : 12.5,
-                        FontWeight = FontWeights.SemiBold,
-                        TextAlignment = TextAlignment.Center,
-                        TextWrapping = TextWrapping.Wrap,
-                        Margin = new Thickness(10, 0, 10, 0)
-                    });
-                    card.Child = stack;
+                        VerticalAlignment = System.Windows.VerticalAlignment.Bottom,
+                        Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(140, 10, 10, 14)),
+                        Padding = new Thickness(10, 10, 10, 12),
+                        Child = new TextBlock
+                        {
+                            Text = item.DisplayName,
+                            Foreground = System.Windows.Media.Brushes.White,
+                            FontSize = isSelected ? 14.5 : 12,
+                            FontWeight = FontWeights.SemiBold,
+                            TextAlignment = TextAlignment.Center,
+                            TextWrapping = TextWrapping.Wrap,
+                            MaxHeight = 42,
+                            TextTrimming = TextTrimming.CharacterEllipsis
+                        }
+                    };
+                    grid.Children.Add(bottomPlate);
+                    card.Child = grid;
                 }
 
                 int capturedIdx = idx;
@@ -177,63 +212,88 @@ namespace PortalDeck
 
         private async void UpdateBackgroundForCurrentGame()
         {
-            if (_portal.LauncherBgMode == "dark" || _items.Count == 0)
+            string mode = _portal.LauncherBgMode;
+            RootBgGrid.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(11, 12, 16));
+
+            if (mode == "dark" || _items.Count == 0)
             {
                 ImgBgHero.Source = null;
                 return;
             }
 
-            if (_portal.LauncherBgMode == "custom" && System.IO.File.Exists(_portal.CustomBgPath))
+            if (mode == "custom" && System.IO.File.Exists(_portal.CustomBgPath))
             {
                 try
                 {
-                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(_portal.CustomBgPath));
-                    ImgBgHero.Source = bmp;
+                    ImgBgHero.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(_portal.CustomBgPath));
                 }
                 catch { ImgBgHero.Source = null; }
                 return;
             }
 
-            if (_portal.LauncherBgMode == "steam")
+            // Пресеты популярных игр (подтягиваем арт из Steam или ставим тематический градиент)
+            string? searchTopic = mode switch
             {
-                var currentItem = _items[_selectedIndex];
-                if (_heroBgs.TryGetValue(currentItem.FullPath, out var cachedHero))
+                "bloodborne" => "Dark Souls III",
+                "re" => "Resident Evil Village",
+                "cyberpunk" => "Cyberpunk 2077",
+                "elden" => "Elden Ring",
+                "steam" => _items[_selectedIndex].DisplayName,
+                _ => null
+            };
+
+            if (mode == "bloodborne")
+                RootBgGrid.Background = new LinearGradientBrush(System.Windows.Media.Color.FromRgb(28, 12, 22), System.Windows.Media.Color.FromRgb(9, 10, 15), 60);
+            else if (mode == "re")
+                RootBgGrid.Background = new LinearGradientBrush(System.Windows.Media.Color.FromRgb(18, 28, 24), System.Windows.Media.Color.FromRgb(8, 10, 12), 60);
+
+            if (!string.IsNullOrEmpty(searchTopic))
+            {
+                string cacheKey = mode == "steam" ? _items[_selectedIndex].FullPath : $"preset_{mode}";
+                if (_heroBgs.TryGetValue(cacheKey, out var cachedHero))
                 {
                     ImgBgHero.Source = cachedHero;
                     return;
                 }
 
-                var hero = await SteamCoverService.GetHeroBgAsync(currentItem.DisplayName);
-                _heroBgs[currentItem.FullPath] = hero;
-                if (_items.Count > _selectedIndex && _items[_selectedIndex].FullPath == currentItem.FullPath)
+                var hero = await SteamCoverService.GetHeroBgAsync(searchTopic);
+                _heroBgs[cacheKey] = hero;
+                if (_portal.LauncherBgMode == mode)
                 {
                     ImgBgHero.Source = hero;
                 }
             }
         }
 
-        private void BgMode_Changed(object sender, RoutedEventArgs e)
+        private void CmbBgPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isInitializing) return;
-            if (RbBgDark.IsChecked == true) _portal.LauncherBgMode = "dark";
-            else if (RbBgSteam.IsChecked == true) _portal.LauncherBgMode = "steam";
-            else if (RbBgCustom.IsChecked == true) _portal.LauncherBgMode = "custom";
-
-            _onSettingsChanged();
-            UpdateBackgroundForCurrentGame();
+            if (CmbBgPreset.SelectedItem is ComboBoxItem item && item.Tag is string tag)
+            {
+                if (tag == "custom" && !System.IO.File.Exists(_portal.CustomBgPath))
+                {
+                    BtnPickBg_Click(sender, e);
+                    return;
+                }
+                _portal.LauncherBgMode = tag;
+                _onSettingsChanged();
+                UpdateBackgroundForCurrentGame();
+            }
         }
 
         private void BtnPickBg_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog
-            {
-                Filter = "Images|*.jpg;*.jpeg;*.png;*.webp"
-            };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Images|*.jpg;*.jpeg;*.png;*.webp" };
             if (dlg.ShowDialog() == true)
             {
                 _portal.CustomBgPath = dlg.FileName;
                 _portal.LauncherBgMode = "custom";
-                RbBgCustom.IsChecked = true;
+                _isInitializing = true;
+                foreach (ComboBoxItem it in CmbBgPreset.Items)
+                {
+                    if (it.Tag?.ToString() == "custom") { CmbBgPreset.SelectedItem = it; break; }
+                }
+                _isInitializing = false;
                 _onSettingsChanged();
                 UpdateBackgroundForCurrentGame();
             }
@@ -256,31 +316,26 @@ namespace PortalDeck
         {
             if (e.Key == Key.Escape)
             {
-                if (SettingsPanel.Visibility == Visibility.Visible)
-                    SettingsPanel.Visibility = Visibility.Collapsed;
-                else
-                    Close();
+                if (SettingsPanel.Visibility == Visibility.Visible) SettingsPanel.Visibility = Visibility.Collapsed;
+                else Close();
             }
-            else if (e.Key == Key.Left && _selectedIndex > 0)
+            else if (e.Key == Key.Left && _selectedIndex > 0) { _selectedIndex--; RenderCarousel(); }
+            else if (e.Key == Key.Right && _selectedIndex < _items.Count - 1) { _selectedIndex++; RenderCarousel(); }
+            else if (e.Key == Key.Enter) LaunchSelected();
+        }
+
+                private void Window_MouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (e.Delta > 0 && _selectedIndex > 0)
             {
                 _selectedIndex--;
                 RenderCarousel();
             }
-            else if (e.Key == Key.Right && _selectedIndex < _items.Count - 1)
+            else if (e.Delta < 0 && _selectedIndex < _items.Count - 1)
             {
                 _selectedIndex++;
                 RenderCarousel();
             }
-            else if (e.Key == Key.Enter)
-            {
-                LaunchSelected();
-            }
-        }
-
-        private void Window_MouseWheel(object sender, MouseWheelEventArgs e)
-        {
-            if (e.Delta > 0 && _selectedIndex > 0) { _selectedIndex--; RenderCarousel(); }
-            else if (e.Delta < 0 && _selectedIndex < _items.Count - 1) { _selectedIndex++; RenderCarousel(); }
         }
 
         private void BtnSettings_Click(object sender, RoutedEventArgs e)
