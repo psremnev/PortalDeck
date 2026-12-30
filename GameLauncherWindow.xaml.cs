@@ -177,7 +177,7 @@ namespace PortalDeck
                     BtnPlay.Background = new SolidColorBrush(color);
             }
             catch { }
-        }int start = Math.Max
+        }
 
         private async Task LoadAllCoversAsync()
         {
