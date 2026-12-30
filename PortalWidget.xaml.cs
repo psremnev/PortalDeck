@@ -13,6 +13,8 @@ namespace PortalDeck
         private readonly PortalConfig _portal;
         private readonly Action _onChanged;
         private readonly Action<PortalWidget> _onRemove;
+        private static readonly System.Windows.Input.Cursor GrabCursor = FolderHelper.CreateGrabCursor(false);
+        private static readonly System.Windows.Input.Cursor GrabbingCursor = FolderHelper.CreateGrabCursor(true);
         private string _lang;
         private bool _isInitializing = true;
         private List<PortalFileItem> _allItems = new();
