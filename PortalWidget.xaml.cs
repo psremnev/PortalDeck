@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Shapes;
+using System.Windows.Media.Imaging;
 
 namespace PortalDeck
 {
@@ -18,12 +18,11 @@ namespace PortalDeck
         private List<PortalFileItem> _allItems = new();
         private FileSystemWatcher? _watcher;
 
-        private static readonly string[] RadialColors =
-        {
-            "#0D9488", "#14B8A6", "#06B6D4", "#3B82F6",
-            "#6366F1", "#8B5CF6", "#EC4899", "#EF4444",
-            "#F97316", "#F59E0B", "#22C55E", "#A1A1AA"
-        };
+        private double _hue = 174; // 0..360
+        private double _sat = 0.91; // 0..1
+        private double _val = 0.58; // 0..1
+        private bool _isDraggingWheel;
+        private bool _isDraggingVal;
 
         public PortalWidget(PortalConfig portal, string lang, Action onChanged, Action<PortalWidget> onRemove)
         {
@@ -37,7 +36,7 @@ namespace PortalDeck
             Top = _portal.Top;
             TxtTitle.Text = _portal.Title;
 
-            BuildRadialPalette();
+            RenderColorWheel();
             ApplyAccentColor(_portal.AccentHex);
             SyncSettingsUI();
             ApplyLanguage(_lang);
@@ -69,43 +68,131 @@ namespace PortalDeck
             _isInitializing = false;
         }
 
-        private void BuildRadialPalette()
+        private void RenderColorWheel()
         {
-            RadialCanvas.Children.Clear();
-            double cx = 80, cy = 80, radius = 56;
+            int size = 140;
+            var wb = new WriteableBitmap(size, size, 96, 96, PixelFormats.Bgra32, null);
+            byte[] pixels = new byte[size * size * 4];
+            double rMax = size / 2.0;
 
-            for (int i = 0; i < RadialColors.Length; i++)
+            for (int y = 0; y < size; y++)
             {
-                string hex = RadialColors[i];
-                double angle = (2 * Math.PI * i / RadialColors.Length) - Math.PI / 2;
-                double x = cx + radius * Math.Cos(angle) - 13;
-                double y = cy + radius * Math.Sin(angle) - 13;
-
-                var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
-                var dot = new Ellipse
+                for (int x = 0; x < size; x++)
                 {
-                    Width = 26,
-                    Height = 26,
-                    Fill = new SolidColorBrush(color),
-                    Stroke = System.Windows.Media.Brushes.White,
-                    StrokeThickness = 1.5,
-                    Cursor = System.Windows.Input.Cursors.Hand,
-                    Tag = hex
-                };
+                    double dx = x - rMax;
+                    double dy = y - rMax;
+                    double dist = Math.Sqrt(dx * dx + dy * dy);
+                    int idx = (y * size + x) * 4;
 
-                dot.MouseLeftButtonDown += (_, e) =>
-                {
-                    e.Handled = true;
-                    _portal.AccentHex = hex;
-                    ApplyAccentColor(hex);
-                    RadialColorPopup.IsOpen = false;
-                    _onChanged();
-                };
-
-                Canvas.SetLeft(dot, x);
-                Canvas.SetTop(dot, y);
-                RadialCanvas.Children.Add(dot);
+                    if (dist <= rMax)
+                    {
+                        double hue = (Math.Atan2(dy, dx) * 180.0 / Math.PI + 360.0) % 360.0;
+                        double sat = Math.Min(1.0, dist / rMax);
+                        var c = HsvToColor(hue, sat, _val);
+                        pixels[idx] = c.B;
+                        pixels[idx + 1] = c.G;
+                        pixels[idx + 2] = c.R;
+                        pixels[idx + 3] = dist > rMax - 1.2 ? (byte)((rMax - dist) / 1.2 * 255) : (byte)255;
+                    }
+                }
             }
+            wb.WritePixels(new Int32Rect(0, 0, size, size), pixels, size * 4, 0);
+            ImgColorWheel.Source = wb;
+
+            var pureColor = HsvToColor(_hue, _sat, 1.0);
+            if (ValSliderBg.Background is LinearGradientBrush lgb && lgb.GradientStops.Count > 0)
+                lgb.GradientStops[0].Color = pureColor;
+        }
+
+        private void Wheel_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            _isDraggingWheel = true;
+            ((IInputElement)sender).CaptureMouse();
+            UpdateWheelFromPoint(e.GetPosition((IInputElement)sender));
+        }
+
+        private void Wheel_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (_isDraggingWheel) UpdateWheelFromPoint(e.GetPosition((IInputElement)sender));
+        }
+
+        private void Wheel_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!_isDraggingWheel) return;
+            _isDraggingWheel = false;
+            ((IInputElement)sender).ReleaseMouseCapture();
+            _onChanged();
+        }
+
+        private void UpdateWheelFromPoint(System.Windows.Point p)
+        {
+            double rMax = 70.0;
+            double dx = p.X - rMax;
+            double dy = p.Y - rMax;
+            double dist = Math.Min(rMax, Math.Sqrt(dx * dx + dy * dy));
+            double angle = Math.Atan2(dy, dx);
+
+            _hue = (angle * 180.0 / Math.PI + 360.0) % 360.0;
+            _sat = dist / rMax;
+
+            Canvas.SetLeft(WheelCursor, rMax + dist * Math.Cos(angle) - 5);
+            Canvas.SetTop(WheelCursor, rMax + dist * Math.Sin(angle) - 5);
+
+            var c = HsvToColor(_hue, _sat, _val);
+            _portal.AccentHex = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+            ApplyAccentColor(_portal.AccentHex);
+            RenderColorWheel();
+        }
+
+        private void Val_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            _isDraggingVal = true;
+            ((IInputElement)sender).CaptureMouse();
+            UpdateValFromPoint(e.GetPosition((IInputElement)sender));
+        }
+
+        private void Val_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (_isDraggingVal) UpdateValFromPoint(e.GetPosition((IInputElement)sender));
+        }
+
+        private void Val_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!_isDraggingVal) return;
+            _isDraggingVal = false;
+            ((IInputElement)sender).ReleaseMouseCapture();
+            _onChanged();
+        }
+                private void UpdateValFromPoint(System.Windows.Point p)
+        {
+            double y = Math.Clamp(p.Y, 0, 140);
+            _val = 1.0 - (y / 140.0);
+            Canvas.SetTop(ValCursor, Math.Clamp(y - 5, 0, 130));
+
+            var c = HsvToColor(_hue, _sat, _val);
+            _portal.AccentHex = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+            ApplyAccentColor(_portal.AccentHex);
+            RenderColorWheel();
+        }
+
+        private static System.Windows.Media.Color HsvToColor(double h, double s, double v)
+        {
+            int hi = Convert.ToInt32(Math.Floor(h / 60)) % 6;
+            double f = h / 60 - Math.Floor(h / 60);
+            byte val = (byte)(v * 255);
+            byte p = (byte)(v * (1 - s) * 255);
+            byte q = (byte)(v * (1 - f * s) * 255);
+            byte t = (byte)(v * (1 - (1 - f) * s) * 255);
+
+            return hi switch
+            {
+                0 => System.Windows.Media.Color.FromRgb(val, t, p),
+                1 => System.Windows.Media.Color.FromRgb(q, val, p),
+                2 => System.Windows.Media.Color.FromRgb(p, val, t),
+                3 => System.Windows.Media.Color.FromRgb(p, q, val),
+                4 => System.Windows.Media.Color.FromRgb(t, p, val),
+                _ => System.Windows.Media.Color.FromRgb(val, p, q)
+            };
         }
 
         private void ApplyAccentColor(string hex)
@@ -122,6 +209,7 @@ namespace PortalDeck
 
         private void BtnColorWheel_Click(object sender, RoutedEventArgs e)
         {
+            RenderColorWheel();
             RadialColorPopup.IsOpen = !RadialColorPopup.IsOpen;
         }
 
@@ -202,7 +290,6 @@ namespace PortalDeck
 
         private void BtnToggle_Click(object sender, RoutedEventArgs e)
         {
-            // Если включён режим игрового лаунчера — при раскрытии запускаем полноэкранную карусель
             if (_portal.IsGameLauncher && !_portal.IsExpanded)
             {
                 OpenGameLauncher();
@@ -267,7 +354,7 @@ namespace PortalDeck
             _onRemove(this);
         }
 
-                private void SetupWatcher()
+        private void SetupWatcher()
         {
             if (!Directory.Exists(_portal.FolderPath)) return;
             _watcher = new FileSystemWatcher(_portal.FolderPath)
