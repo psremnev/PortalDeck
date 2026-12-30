@@ -162,38 +162,38 @@ namespace PortalDeck
 
         public static System.Windows.Input.Cursor CreateGrabCursor(bool grabbing = false)
         {
-            var bmp = new Bitmap(24, 24);
+            var bmp = new Bitmap(32, 32);
             using (var g = Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 using var fill = new SolidBrush(System.Drawing.Color.White);
-                using var outline = new System.Drawing.Pen(System.Drawing.Color.FromArgb(20, 20, 26), 1.6f);
+                using var outline = new System.Drawing.Pen(System.Drawing.Color.FromArgb(20, 20, 26), 2f);
 
                 if (!grabbing)
                 {
-                    // Открытая ладонь (Grab)
-                    int[] fx = { 5, 8, 11, 14 };
-                    int[] fh = { 7, 9, 9, 7 };
-                    int[] fy = { 5, 3, 3, 5 };
+                    // Увеличенная открытая ладонь (Grab 32x32)
+                    int[] fx = { 7, 11, 15, 19 };
+                    int[] fh = { 10, 13, 13, 10 };
+                    int[] fy = { 6, 3, 3, 6 };
                     for (int i = 0; i < 4; i++)
                     {
-                        g.FillRectangle(fill, fx[i], fy[i], 3, fh[i]);
-                        g.DrawRectangle(outline, fx[i], fy[i], 3, fh[i]);
+                        g.FillRectangle(fill, fx[i], fy[i], 4, fh[i]);
+                        g.DrawRectangle(outline, fx[i], fy[i], 4, fh[i]);
                     }
-                    g.FillEllipse(fill, 4, 10, 14, 10);
-                    g.DrawEllipse(outline, 4, 10, 14, 10);
-                    g.FillRectangle(fill, 2, 11, 4, 5);
-                    g.DrawRectangle(outline, 2, 11, 4, 5);
+                    g.FillEllipse(fill, 6, 13, 19, 14);
+                    g.DrawEllipse(outline, 6, 13, 19, 14);
+                    g.FillRectangle(fill, 2, 15, 6, 7);
+                    g.DrawRectangle(outline, 2, 15, 6, 7);
                 }
                 else
                 {
-                    // Сжатый кулак (Grabbing)
-                    g.FillEllipse(fill, 5, 8, 13, 11);
-                    g.DrawEllipse(outline, 5, 8, 13, 11);
+                    // Увеличенный сжатый кулак (Grabbing 32x32)
+                    g.FillEllipse(fill, 7, 11, 18, 15);
+                    g.DrawEllipse(outline, 7, 11, 18, 15);
                     for (int i = 0; i < 4; i++)
                     {
-                        g.FillRectangle(fill, 6 + i * 3, 7, 3, 4);
-                        g.DrawRectangle(outline, 6 + i * 3, 7, 3, 4);
+                        g.FillRectangle(fill, 8 + i * 4, 9, 4, 5);
+                        g.DrawRectangle(outline, 8 + i * 4, 9, 4, 5);
                     }
                 }
             }
@@ -201,8 +201,8 @@ namespace PortalDeck
             var info = new ICONINFO
             {
                 fIcon = false,
-                xHotspot = 12,
-                yHotspot = 12,
+                xHotspot = 16,
+                yHotspot = 16,
                 hbmMask = bmp.GetHbitmap(),
                 hbmColor = bmp.GetHbitmap()
             };
