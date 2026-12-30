@@ -223,12 +223,15 @@ namespace PortalDeck
                 var (appId, tinyImage) = await SearchSteamAsync(gameName);
                 if (appId == null) return null;
 
+                string cdnHost = "https://shared.akamai.steamstatic.com";
+                string cdnLegacy = "https://cdn.akamai.steamstatic.com";
+                
                 var candidates = new List<string>
                 {
-                    $"https://steamstatic.com{appId}/library_600x900_2x.jpg",
-                    $"https://steamstatic.com{appId}/library_600x900.jpg",
-                    $"https://steamstatic.com{appId}/library_600x900.jpg",
-                    $"https://steamstatic.com{appId}/header.jpg"
+                   cdnHost + $"/store_item_assets/steam/apps/{appId}/library_600x900_2x.jpg",
+                    cdnHost + $"/store_item_assets/steam/apps/{appId}/library_600x900.jpg",
+                    cdnLegacy + $"/steam/apps/{appId}/library_600x900.jpg",
+                    cdnHost + $"/store_item_assets/steam/apps/{appId}/header.jpg"
                 };
 
                 if (!string.IsNullOrEmpty(tinyImage))
@@ -272,11 +275,14 @@ namespace PortalDeck
                 var (appId, tinyImage) = await SearchSteamAsync(gameName);
                 if (appId == null) return null;
 
+                string cdnHost = "https://shared.akamai.steamstatic.com";
+                string cdnLegacy = "https://cdn.akamai.steamstatic.com";
+                
                 var candidates = new List<string>
                 {
-                    $"https://steamstatic.com{appId}/library_hero.jpg",
-                    $"https://steamstatic.com{appId}/library_hero.jpg",
-                    $"https://steamstatic.com{appId}/header.jpg"
+                    cdnHost + $"/store_item_assets/steam/apps/{appId}/library_hero.jpg",
+                    cdnLegacy + $"/steam/apps/{appId}/library_hero.jpg",
+                    cdnHost + $"/store_item_assets/steam/apps/{appId}/header.jpg"
                 };
 
                 if (!string.IsNullOrEmpty(tinyImage))
