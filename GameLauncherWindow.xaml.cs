@@ -135,6 +135,8 @@ namespace PortalDeck
                 double w = isSelected ? 220 : 155;
                 double h = isSelected ? 330 : 232;
 
+                var pair = PosterGradients[Math.Abs(item.DisplayName.GetHashCode()) % PosterGradients.Length];
+
                 var card = new Border
                 {
                     Width = w,
@@ -142,6 +144,7 @@ namespace PortalDeck
                     Margin = new Thickness(0, 0, 18, 0),
                     VerticalAlignment = System.Windows.VerticalAlignment.Bottom,
                     CornerRadius = new CornerRadius(14),
+                    Background = new LinearGradientBrush(pair.C1, pair.C2, 45),
                     BorderBrush = isSelected ? accentBrush : new SolidColorBrush(System.Windows.Media.Color.FromArgb(45, 255, 255, 255)),
                     BorderThickness = new Thickness(isSelected ? 3 : 1),
                     Opacity = isSelected ? 1.0 : 0.75,
@@ -149,15 +152,50 @@ namespace PortalDeck
                     Cursor = System.Windows.Input.Cursors.Hand
                 };
 
-                if (_portal.FetchSteamCovers && _covers.TryGetValue(item.FullPath, out var cover) && cover != null)
+                if (_portal.FetchSteamCovers && _covers.TryGetValue(item.FullPath, out var cover) && cover is BitmapSource bmp)
                 {
-                    card.Child = new System.Windows.Controls.Image { Source = cover, Stretch = Stretch.UniformToFill };
+                    if (bmp.PixelHeight >= bmp.PixelWidth)
+                    {
+                        // Вертикальный постер 600x900 — заполняет всю карточку
+                        card.Child = new System.Windows.Controls.Image { Source = bmp, Stretch = Stretch.UniformToFill };
+                    }
+                    else
+                    {
+                        // Горизонтальный баннер header.jpg — размещаем без обрезки сверху + название снизу
+                        var grid = new Grid();
+                        var bannerImg = new System.Windows.Controls.Image
+                        {
+                            Source = bmp,
+                            Stretch = Stretch.Uniform,
+                            VerticalAlignment = System.Windows.VerticalAlignment.Top,
+                            Margin = new Thickness(0, isSelected ? 24 : 16, 0, 0)
+                        };
+                        grid.Children.Add(bannerImg);
+
+                        var bottomPlate = new Border
+                        {
+                            VerticalAlignment = System.Windows.VerticalAlignment.Bottom,
+                            Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(165, 10, 10, 14)),
+                            Padding = new Thickness(10, 12, 10, 14),
+                            Child = new TextBlock
+                            {
+                                Text = item.DisplayName,
+                                Foreground = System.Windows.Media.Brushes.White,
+                                FontSize = isSelected ? 14.5 : 12,
+                                FontWeight = FontWeights.SemiBold,
+                                TextAlignment = TextAlignment.Center,
+                                TextWrapping = TextWrapping.Wrap,
+                                MaxHeight = 46,
+                                TextTrimming = TextTrimming.CharacterEllipsis
+                            }
+                        };
+                        grid.Children.Add(bottomPlate);
+                        card.Child = grid;
+                    }
                 }
                 else
                 {
-                    var pair = PosterGradients[Math.Abs(item.DisplayName.GetHashCode()) % PosterGradients.Length];
-                    card.Background = new LinearGradientBrush(pair.C1, pair.C2, 45);
-
+                    // Красивая градиентная заглушка постера
                     var grid = new Grid();
                     var iconCircle = new Border
                     {
@@ -210,7 +248,8 @@ namespace PortalDeck
 
             UpdateBackgroundForCurrentGame();
         }
-                private async void UpdateBackgroundForCurrentGame()
+
+        private async void UpdateBackgroundForCurrentGame()
         {
             string mode = _portal.LauncherBgMode;
             RootBgGrid.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(11, 12, 16));
