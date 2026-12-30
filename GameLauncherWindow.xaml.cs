@@ -11,6 +11,7 @@ namespace PortalDeck
         private readonly PortalConfig _portal;
         private readonly List<PortalFileItem> _items;
         private readonly Dictionary<string, ImageSource?> _covers = new();
+        private readonly Dictionary<string, ImageSource?> _heroBgs = new();
         private readonly Action _onSettingsChanged;
         private readonly Action _onRemoveWidget;
         private readonly string _lang;
@@ -35,6 +36,10 @@ namespace PortalDeck
             ChkGameMode.IsChecked = _portal.IsGameLauncher;
             ChkSteamCovers.IsChecked = _portal.FetchSteamCovers;
             ChkSteamCovers.Visibility = _portal.IsGameLauncher ? Visibility.Visible : Visibility.Collapsed;
+
+            RbBgDark.IsChecked = _portal.LauncherBgMode == "dark";
+            RbBgSteam.IsChecked = _portal.LauncherBgMode == "steam";
+            RbBgCustom.IsChecked = _portal.LauncherBgMode == "custom";
             _isInitializing = false;
 
             RenderCarousel();
@@ -50,6 +55,10 @@ namespace PortalDeck
             ChkAutoHide.Content = ru ? "Автоскрытие оригинала" : "Auto-hide original folder";
             ChkGameMode.Content = ru ? "Игровой лаунчер" : "Game launcher mode";
             ChkSteamCovers.Content = ru ? "Обложки из Steam" : "Fetch Steam covers";
+            LblBgMode.Text = ru ? "Фон лаунчера:" : "Launcher background:";
+            RbBgDark.Content = ru ? "Тёмный" : "Dark";
+            RbBgSteam.Content = ru ? "Фон игры из Steam" : "Steam game background";
+            RbBgCustom.Content = ru ? "Своя картинка" : "Custom image";
             BtnDeleteWidget.Content = ru ? "🗑 Убрать виджет (вернуть папку)" : "🗑 Remove widget (restore folder)";
         }
 
@@ -75,14 +84,14 @@ namespace PortalDeck
                 }
             }
         }
-
-        private void RenderCarousel()
+                private void RenderCarousel()
         {
             CarouselPanel.Children.Clear();
             if (_items.Count == 0)
             {
                 TxtSelectedGame.Text = _lang == "ru" ? "Папка пуста" : "Folder is empty";
                 BtnPlay.Visibility = Visibility.Collapsed;
+                UpdateBackgroundForCurrentGame();
                 return;
             }
 
@@ -151,6 +160,72 @@ namespace PortalDeck
                 };
 
                 CarouselPanel.Children.Add(card);
+            }
+
+            UpdateBackgroundForCurrentGame();
+        }
+
+        private async void UpdateBackgroundForCurrentGame()
+        {
+            if (_portal.LauncherBgMode == "dark" || _items.Count == 0)
+            {
+                ImgBgHero.Source = null;
+                return;
+            }
+
+            if (_portal.LauncherBgMode == "custom" && System.IO.File.Exists(_portal.CustomBgPath))
+            {
+                try
+                {
+                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(_portal.CustomBgPath));
+                    ImgBgHero.Source = bmp;
+                }
+                catch { ImgBgHero.Source = null; }
+                return;
+            }
+
+            if (_portal.LauncherBgMode == "steam")
+            {
+                var currentItem = _items[_selectedIndex];
+                if (_heroBgs.TryGetValue(currentItem.FullPath, out var cachedHero))
+                {
+                    ImgBgHero.Source = cachedHero;
+                    return;
+                }
+
+                var hero = await SteamCoverService.GetHeroBgAsync(currentItem.DisplayName);
+                _heroBgs[currentItem.FullPath] = hero;
+                if (_items.Count > _selectedIndex && _items[_selectedIndex].FullPath == currentItem.FullPath)
+                {
+                    ImgBgHero.Source = hero;
+                }
+            }
+        }
+
+        private void BgMode_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isInitializing) return;
+            if (RbBgDark.IsChecked == true) _portal.LauncherBgMode = "dark";
+            else if (RbBgSteam.IsChecked == true) _portal.LauncherBgMode = "steam";
+            else if (RbBgCustom.IsChecked == true) _portal.LauncherBgMode = "custom";
+
+            _onSettingsChanged();
+            UpdateBackgroundForCurrentGame();
+        }
+
+        private void BtnPickBg_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = "Images|*.jpg;*.jpeg;*.png;*.webp"
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                _portal.CustomBgPath = dlg.FileName;
+                _portal.LauncherBgMode = "custom";
+                RbBgCustom.IsChecked = true;
+                _onSettingsChanged();
+                UpdateBackgroundForCurrentGame();
             }
         }
 
