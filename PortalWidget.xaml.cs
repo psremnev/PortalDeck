@@ -18,9 +18,9 @@ namespace PortalDeck
         private List<PortalFileItem> _allItems = new();
         private FileSystemWatcher? _watcher;
 
-        private double _hue = 215;
-        private double _sat = 0.50;
-        private double _val = 0.23;
+        private double _hue = 240;
+        private double _sat = 0.17;
+        private double _val = 0.11;
         private bool _isDraggingWheel;
         private bool _isDraggingVal;
 
@@ -34,8 +34,7 @@ namespace PortalDeck
 
             Left = _portal.Left;
             Top = _portal.Top;
-            Width = Math.Max(230, _portal.Width);
-            Height = _portal.IsExpanded && !_portal.IsGameLauncher ? Math.Max(140, _portal.Height) : 56;
+            Width = Math.Max(248, _portal.Width);
             TxtTitle.Text = _portal.Title;
 
             RenderColorWheel();
@@ -108,6 +107,7 @@ namespace PortalDeck
 
         private void Wheel_MouseDown(object sender, MouseButtonEventArgs e)
         {
+            e.Handled = true;
             _isDraggingWheel = true;
             ((IInputElement)sender).CaptureMouse();
             UpdateWheelFromPoint(e.GetPosition((IInputElement)sender));
@@ -148,6 +148,7 @@ namespace PortalDeck
 
         private void Val_MouseDown(object sender, MouseButtonEventArgs e)
         {
+            e.Handled = true;
             _isDraggingVal = true;
             ((IInputElement)sender).CaptureMouse();
             UpdateValFromPoint(e.GetPosition((IInputElement)sender));
@@ -202,10 +203,9 @@ namespace PortalDeck
             try
             {
                 var baseColor = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
-                // Окрашиваем всё окно выбранным цветом с лёгкой полупрозрачностью
-                var bgColor = System.Windows.Media.Color.FromArgb(232, baseColor.R, baseColor.G, baseColor.B);
+                var bgColor = System.Windows.Media.Color.FromArgb(236, baseColor.R, baseColor.G, baseColor.B);
                 MainCard.Background = new SolidColorBrush(bgColor);
-                MainCard.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(95, 255, 255, 255));
+                MainCard.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(85, 255, 255, 255));
                 BtnColorWheel.Background = new SolidColorBrush(baseColor);
             }
             catch { }
@@ -221,14 +221,14 @@ namespace PortalDeck
         {
             if (_isInitializing) return;
             _portal.Width = Width;
-            if (_portal.IsExpanded && !_portal.IsGameLauncher && Height > 80)
+            if (_portal.IsExpanded && !_portal.IsGameLauncher && Height >= 146)
             {
                 _portal.Height = Height;
             }
             _onChanged();
         }
 
-        private void Header_MouseDown(object sender, MouseButtonEventArgs e)
+        private void DragArea_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.LeftButton == MouseButtonState.Pressed && EditTitleBorder.Visibility != Visibility.Visible)
             {
@@ -237,6 +237,13 @@ namespace PortalDeck
                 _portal.Top = Top;
                 _onChanged();
             }
+        }
+
+        private void Widget_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (e.Handled) return;
+            SettingsPopup.IsOpen = true;
+            e.Handled = true;
         }
 
         private void TxtTitle_MouseDown(object sender, MouseButtonEventArgs e)
@@ -291,18 +298,20 @@ namespace PortalDeck
         private void ApplyExpandState()
         {
             _isInitializing = true;
-            if (_portal.IsGameLauncher)
+            if (_portal.IsGameLauncher || !_portal.IsExpanded)
             {
                 _portal.IsExpanded = false;
                 ContentArea.Visibility = Visibility.Collapsed;
+                MinHeight = 56;
                 Height = 56;
-                BtnToggle.Content = "▶";
+                BtnToggle.Content = _portal.IsGameLauncher ? "▶" : "▸";
             }
             else
             {
-                ContentArea.Visibility = _portal.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
-                Height = _portal.IsExpanded ? Math.Max(140, _portal.Height) : 56;
-                BtnToggle.Content = _portal.IsExpanded ? "▾" : "▸";
+                ContentArea.Visibility = Visibility.Visible;
+                MinHeight = 146;
+                Height = Math.Max(146, _portal.Height);
+                BtnToggle.Content = "▾";
             }
             _isInitializing = false;
         }
@@ -388,6 +397,7 @@ namespace PortalDeck
 
         private void FileItem_Click(object sender, MouseButtonEventArgs e)
         {
+            e.Handled = true;
             if (sender is Border border && border.Tag is string path)
             {
                 try
@@ -395,6 +405,37 @@ namespace PortalDeck
                     Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
                 }
                 catch { }
+            }
+        }
+
+        private void FileItem_RightClick(object sender, MouseButtonEventArgs e)
+        {
+            // Помечаем событие обработанным, чтобы не всплыло меню настроек самого виджета
+            e.Handled = true;
+        }
+
+                private void MenuDeleteShortcut_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem item && item.Tag is string path)
+            {
+                bool ru = _lang == "ru";
+                var res = System.Windows.MessageBox.Show(
+                    ru ? $"Удалить ярлык «{System.IO.Path.GetFileNameWithoutExtension(path)}»?" : $"Delete shortcut «{System.IO.Path.GetFileNameWithoutExtension(path)}»?",
+                    "PortalDeck", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+                if (res != MessageBoxResult.Yes) return;
+
+                try
+                {
+                    if (Directory.Exists(path)) Directory.Delete(path, true);
+                    else if (File.Exists(path)) File.Delete(path);
+                    SteamCoverService.DeleteCover(System.IO.Path.GetFileNameWithoutExtension(path));
+                    LoadFiles();
+                }
+                catch (Exception ex)
+                {
+                    System.Windows.MessageBox.Show(ex.Message, "PortalDeck", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
             }
         }
     }
