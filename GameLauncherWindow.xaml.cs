@@ -51,7 +51,10 @@ namespace PortalDeck
         {
             bool ru = _lang == "ru";
             TxtEscHint.Text = ru ? "Для выхода Esc" : "Press Esc to exit";
-            BtnPlay.Content = ru ? "▶ Запустить (Enter)" : "▶ Play (Enter)";
+            BtnPlay.Content = ru ? "▶ Запустить" : "▶ Play";
+            TxtNavHint.Text = ru
+                ? "← →  Выбор игры      |      Enter  Запустить      |      Esc  Выход"
+                : "← →  Select game      |      Enter  Play      |      Esc  Exit";
             ChkAutoHide.Content = ru ? "Автоскрытие оригинала" : "Auto-hide original folder";
             ChkGameMode.Content = ru ? "Игровой лаунчер" : "Game launcher mode";
             ChkSteamCovers.Content = ru ? "Обложки из Steam" : "Fetch Steam covers";
@@ -102,27 +105,28 @@ namespace PortalDeck
             var accentColor = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(_portal.AccentHex);
             var accentBrush = new SolidColorBrush(accentColor);
 
-            // Показываем до 5 карточек вокруг выбранной (-2 .. +2)
-            for (int offset = -2; offset <= 2; offset++)
-            {
-                int idx = _selectedIndex + offset;
-                if (idx < 0 || idx >= _items.Count) continue;
+            // Лента Steam Deck UI: активная крупная карточка слева, остальные в ряд справа
+            int start = Math.Max(0, _selectedIndex - 1);
+            int end = Math.Min(_items.Count - 1, _selectedIndex + 5);
 
+            for (int idx = start; idx <= end; idx++)
+            {
                 var item = _items[idx];
-                bool isCenter = offset == 0;
-                double w = isCenter ? 240 : (Math.Abs(offset) == 1 ? 175 : 135);
-                double h = isCenter ? 360 : (Math.Abs(offset) == 1 ? 262 : 202);
+                bool isSelected = idx == _selectedIndex;
+                double w = isSelected ? 220 : 155;
+                double h = isSelected ? 330 : 232;
 
                 var card = new Border
                 {
                     Width = w,
                     Height = h,
-                    Margin = new Thickness(12, 0, 12, 0),
+                    Margin = new Thickness(0, 0, 18, 0),
+                    VerticalAlignment = System.Windows.VerticalAlignment.Bottom,
                     CornerRadius = new CornerRadius(14),
-                    Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(26, 26, 33)),
-                    BorderBrush = isCenter ? accentBrush : new SolidColorBrush(System.Windows.Media.Color.FromArgb(60, 255, 255, 255)),
-                    BorderThickness = new Thickness(isCenter ? 3 : 1),
-                    Opacity = isCenter ? 1.0 : (Math.Abs(offset) == 1 ? 0.72 : 0.4),
+                    Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 25, 32)),
+                    BorderBrush = isSelected ? accentBrush : new SolidColorBrush(System.Windows.Media.Color.FromArgb(45, 255, 255, 255)),
+                    BorderThickness = new Thickness(isSelected ? 3 : 1),
+                    Opacity = isSelected ? 1.0 : 0.72,
                     ClipToBounds = true,
                     Cursor = System.Windows.Input.Cursors.Hand
                 };
@@ -138,12 +142,18 @@ namespace PortalDeck
                         VerticalAlignment = System.Windows.VerticalAlignment.Center,
                         HorizontalAlignment = System.Windows.HorizontalAlignment.Center
                     };
-                    stack.Children.Add(new System.Windows.Controls.Image { Source = item.Icon, Width = isCenter ? 72 : 48, Height = isCenter ? 72 : 48, Margin = new Thickness(0, 0, 0, 12) });
+                    stack.Children.Add(new System.Windows.Controls.Image
+                    {
+                        Source = item.Icon,
+                        Width = isSelected ? 68 : 48,
+                        Height = isSelected ? 68 : 48,
+                        Margin = new Thickness(0, 0, 0, 12)
+                    });
                     stack.Children.Add(new TextBlock
                     {
                         Text = item.DisplayName,
                         Foreground = System.Windows.Media.Brushes.White,
-                        FontSize = isCenter ? 15 : 12,
+                        FontSize = isSelected ? 15 : 12.5,
                         FontWeight = FontWeights.SemiBold,
                         TextAlignment = TextAlignment.Center,
                         TextWrapping = TextWrapping.Wrap,
