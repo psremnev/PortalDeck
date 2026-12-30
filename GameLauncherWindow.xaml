@@ -1,6 +1,7 @@
-<Window x:Class="PortalDeck.GameLauncherWindow" WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
+<Window x:Class="PortalDeck.GameLauncherWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
         Background="#0B0C10" Foreground="White" Topmost="True"
         KeyDown="Window_KeyDown" PreviewMouseWheel="Window_MouseWheel">
     <Window.Resources>
@@ -59,7 +60,6 @@
             </Setter>
         </Style>
 
-        <!-- Красивый тёмный стиль для выпадающего списка обоев -->
         <Style x:Key="DarkComboBoxStyle" TargetType="ComboBox">
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="Background" Value="#24242C"/>
@@ -128,7 +128,7 @@
     </Window.Resources>
 
     <Grid Name="RootBgGrid" Background="#0B0C10">
-        <!-- Широкоформатный динамический фон игры (ровно по центру без полос по краям) -->
+        <!-- Широкоформатный динамический фон игры -->
         <Grid IsHitTestVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ClipToBounds="True">
             <Image Name="ImgBgHero" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.58">
                 <Image.Effect>
@@ -146,69 +146,75 @@
             </Border>
         </Grid>
 
-        <!-- Верхняя панель (без названия папки, только Esc и шестерёнка) -->
+        <!-- Верхняя панель: Esc слева, часы и шестерёнка справа -->
         <Grid VerticalAlignment="Top" Height="68" Margin="36,18,36,0">
             <Border Background="#22FFFFFF" CornerRadius="8" Padding="14,7" HorizontalAlignment="Left" VerticalAlignment="Center">
                 <TextBlock Name="TxtEscHint" Text="Для выхода Esc" Foreground="#E4E4E7" FontSize="13" FontWeight="SemiBold"/>
             </Border>
 
-            <Button Name="BtnSettings" Content="⚙" Click="BtnSettings_Click" Style="{StaticResource GearBtnStyle}"
-                    HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <TextBlock Name="TxtClock" Text="12:00" Foreground="#F4F4F5" FontSize="17" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="0,0,16,0"/>
+                <Button Name="BtnSettings" Content="⚙" Click="BtnSettings_Click" Style="{StaticResource GearBtnStyle}"/>
+            </StackPanel>
         </Grid>
-                <!-- Выпадающая панель настроек в режиме лаунчера -->
-        <Border Name="SettingsPanel" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
-                Margin="0,86,36,0" Width="295" Background="#F518181D" BorderBrush="#32323C" BorderThickness="1.5"
-                CornerRadius="14" Padding="16" Panel.ZIndex="10">
-            <StackPanel>
-                <CheckBox Name="ChkAutoHide" Content="Автоскрытие оригинала" Style="{StaticResource ToggleSwitchStyle}"
-                          Margin="0,0,0,12" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
 
-                <CheckBox Name="ChkGameMode" Content="Игровой лаунчер" Style="{StaticResource ToggleSwitchStyle}"
-                          Margin="0,0,0,10" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+        <!-- Всплывающая панель настроек (закрывается при клике вне панели) -->
+        <Popup Name="SettingsPopup" PlacementTarget="{Binding ElementName=BtnSettings}"
+               Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+            <Border Width="295" Background="#F518181D" BorderBrush="#32323C" BorderThickness="1.5"
+                    CornerRadius="14" Padding="16" Margin="6">
+                <StackPanel>
+                    <CheckBox Name="ChkAutoHide" Content="Автоскрытие оригинала" Style="{StaticResource ToggleSwitchStyle}"
+                              Margin="0,0,0,12" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
 
-                <CheckBox Name="ChkSteamCovers" Content="Обложки из Steam" Style="{StaticResource ToggleSwitchStyle}"
-                          Margin="14,0,0,14" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                    <CheckBox Name="ChkGameMode" Content="Игровой лаунчер" Style="{StaticResource ToggleSwitchStyle}"
+                              Margin="0,0,0,10" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
 
-                <TextBlock Name="LblBgMode" Text="Обои лаунчера:" Foreground="#A1A1AA" FontSize="12" Margin="0,2,0,6"/>
-                <Grid Margin="0,0,0,14">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <ComboBox Name="CmbBgPreset" Height="34" FontSize="12.5" Style="{StaticResource DarkComboBoxStyle}"
-                              SelectionChanged="CmbBgPreset_SelectionChanged">
-                        <ComboBoxItem Tag="steam" Content="Арт игры из Steam"/>
-                        <ComboBoxItem Tag="dark" Content="Тёмный минимализм"/>
-                        <ComboBoxItem Tag="bloodborne" Content="Bloodborne (Готика)"/>
-                        <ComboBoxItem Tag="re" Content="Resident Evil"/>
-                        <ComboBoxItem Tag="cyberpunk" Content="Cyberpunk 2077"/>
-                        <ComboBoxItem Tag="elden" Content="Elden Ring"/>
-                        <ComboBoxItem Tag="custom" Content="Своя картинка..."/>
-                    </ComboBox>
-                    <Button Name="BtnPickBg" Grid.Column="1" Content="📂" Click="BtnPickBg_Click" Margin="6,0,0,0"
-                            Width="34" Height="34" Background="#24242C" Foreground="White" BorderThickness="0" Cursor="Hand">
+                    <CheckBox Name="ChkSteamCovers" Content="Обложки из Steam" Style="{StaticResource ToggleSwitchStyle}"
+                              Margin="14,0,0,14" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+
+                    <TextBlock Name="LblBgMode" Text="Обои лаунчера:" Foreground="#A1A1AA" FontSize="12" Margin="0,2,0,6"/>
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Name="CmbBgPreset" Height="34" FontSize="12.5" Style="{StaticResource DarkComboBoxStyle}"
+                                  SelectionChanged="CmbBgPreset_SelectionChanged">
+                            <ComboBoxItem Tag="steam" Content="Арт игры из Steam"/>
+                            <ComboBoxItem Tag="dark" Content="Тёмный минимализм"/>
+                            <ComboBoxItem Tag="bloodborne" Content="Bloodborne (Готика)"/>
+                            <ComboBoxItem Tag="re" Content="Resident Evil"/>
+                            <ComboBoxItem Tag="cyberpunk" Content="Cyberpunk 2077"/>
+                            <ComboBoxItem Tag="elden" Content="Elden Ring"/>
+                            <ComboBoxItem Tag="custom" Content="Своя картинка..."/>
+                        </ComboBox>
+                        <Button Name="BtnPickBg" Grid.Column="1" Content="📂" Click="BtnPickBg_Click" Margin="6,0,0,0"
+                                Width="34" Height="34" Background="#24242C" Foreground="White" BorderThickness="0" Cursor="Hand">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </Grid>
+
+                    <Button Name="BtnDeleteWidget" Content="🗑 Убрать виджет (вернуть папку)" Click="BtnDeleteWidget_Click"
+                            Padding="10,8" FontSize="12" Background="#2A181A" Foreground="#F87171" Cursor="Hand">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                             </ControlTemplate>
                         </Button.Template>
                     </Button>
-                </Grid>
-
-                <Button Name="BtnDeleteWidget" Content="🗑 Убрать виджет (вернуть папку)" Click="BtnDeleteWidget_Click"
-                        Padding="10,8" FontSize="12" Background="#2A181A" Foreground="#F87171" Cursor="Hand">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
-            </StackPanel>
-        </Border>
+                </StackPanel>
+            </Border>
+        </Popup>
 
         <!-- Основная область Steam Deck UI: крупная активная игра + горизонтальная лента -->
         <Grid VerticalAlignment="Center" Margin="64,20,0,20">
@@ -236,12 +242,44 @@
             <StackPanel Name="CarouselPanel" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Bottom"/>
         </Grid>
 
-        <!-- Нижний консольный футер с подсказками -->
-        <Border VerticalAlignment="Bottom" Height="46" Background="#880B0C10" Padding="36,0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Name="TxtNavHint" Text="← →  Выбор игры      |      Enter  Запустить      |      Esc  Выход"
-                           Foreground="#94A3B8" FontSize="13"/>
-            </StackPanel>
+        <!-- Нижний консольный футер с лейблами горячих клавиш и геймпада -->
+        <Border VerticalAlignment="Bottom" Height="52" Background="#AA0B0C10" Padding="36,0">
+            <DockPanel LastChildFill="False">
+                <!-- Подсказка слева -->
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#26FFFFFF" CornerRadius="6" Padding="8,3" Margin="0,0,8,0">
+                        <TextBlock Text="← →" Foreground="White" FontSize="12" FontWeight="Bold"/>
+                    </Border>
+                    <TextBlock Name="LblHintNav" Text="Выбор игры" Foreground="#CBD5E1" FontSize="13" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Консольные кнопки справа (как в Steam Big Picture) -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Кнопка меню / настройки -->
+                    <Border Width="24" Height="24" CornerRadius="12" Background="#E4E4E7" Margin="0,0,7,0">
+                        <TextBlock Text="≡" Foreground="#0B0C10" FontSize="14" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Name="LblHintOptions" Text="Настройки (Start)" Foreground="#E4E4E7" FontSize="13"
+                               VerticalAlignment="Center" Margin="0,0,22,0"/>
+
+                    <!-- Кнопка A / Enter -->
+                    <Border Width="24" Height="24" CornerRadius="12" Background="#22C55E" Margin="0,0,7,0">
+                        <TextBlock Text="A" Foreground="#0B0C10" FontSize="12.5" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Name="LblHintPlay" Text="Запустить (Enter)" Foreground="#E4E4E7" FontSize="13"
+                               VerticalAlignment="Center" Margin="0,0,22,0"/>
+
+                    <!-- Кнопка B / Esc -->
+                    <Border Width="24" Height="24" CornerRadius="12" Background="#EF4444" Margin="0,0,7,0">
+                        <TextBlock Text="B" Foreground="White" FontSize="12.5" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Name="LblHintBack" Text="Выход (Esc)" Foreground="#E4E4E7" FontSize="13"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
         </Border>
     </Grid>
 </Window>
