@@ -37,6 +37,9 @@ namespace PortalDeck
             Width = Math.Max(248, _portal.Width);
             TxtTitle.Text = _portal.Title;
 
+            // Закрываем поле переименования при клике вне виджета
+            Deactivated += (_, _) => CommitTitleEdit();
+
             RenderColorWheel();
             ApplyAccentColor(_portal.AccentHex);
             SyncSettingsUI();
@@ -230,7 +233,13 @@ namespace PortalDeck
 
         private void DragArea_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.LeftButton == MouseButtonState.Pressed && EditTitleBorder.Visibility != Visibility.Visible)
+            if (EditTitleBorder.Visibility == Visibility.Visible)
+            {
+                CommitTitleEdit();
+                return;
+            }
+
+            if (e.LeftButton == MouseButtonState.Pressed)
             {
                 DragMove();
                 _portal.Left = Left;
@@ -410,11 +419,10 @@ namespace PortalDeck
 
         private void FileItem_RightClick(object sender, MouseButtonEventArgs e)
         {
-            // Помечаем событие обработанным, чтобы не всплыло меню настроек самого виджета
             e.Handled = true;
         }
 
-                private void MenuDeleteShortcut_Click(object sender, RoutedEventArgs e)
+        private void MenuDeleteShortcut_Click(object sender, RoutedEventArgs e)
         {
             if (sender is MenuItem item && item.Tag is string path)
             {
