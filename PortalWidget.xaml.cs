@@ -238,24 +238,36 @@ namespace PortalDeck
             _onChanged();
         }
 
-        private void DragArea_MouseDown(object sender, MouseButtonEventArgs e)
+        private void MainCard_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
+            if (e.LeftButton != MouseButtonState.Pressed) return;
+
+            var source = e.OriginalSource as DependencyObject;
+            while (source != null && source != MainCard)
+            {
+                if (source is System.Windows.Controls.Primitives.ButtonBase ||
+                    source is System.Windows.Controls.TextBox ||
+                    (source is Border b && b.Tag is string))
+                {
+                    return; // Клик пришёлся по кнопке, полю ввода или ярлыку — пропускаем
+                }
+                source = VisualTreeHelper.GetParent(source);
+            }
+
             if (EditTitleBorder.Visibility == Visibility.Visible)
             {
                 CommitTitleEdit();
                 return;
             }
 
-            if (e.LeftButton == MouseButtonState.Pressed)
-            {
-                MainCard.Cursor = GrabbingCursor;
-                DragMove();
-                MainCard.Cursor = GrabCursor;
-                _portal.Left = Left;
-                _portal.Top = Top;
-                _onChanged();
-            }
+            MainCard.Cursor = GrabbingCursor;
+            DragMove();
+            MainCard.Cursor = GrabCursor;
+            _portal.Left = Left;
+            _portal.Top = Top;
+            _onChanged();
         }
+
 
         private void Widget_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
@@ -380,7 +392,15 @@ namespace PortalDeck
             SettingsPopup.PlacementTarget = _portal.IsGameLauncher ? BtnMiniSettings : BtnSettings;
             SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
         }
-        
+
+        private void BtnOpenFolder_Click(object sender, RoutedEventArgs e)
+        {
+            if (Directory.Exists(_portal.FolderPath))
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_portal.FolderPath}\"") { UseShellExecute = true });
+            }
+        }
+
         private void Setting_Changed(object sender, RoutedEventArgs e)
         {
             if (_isInitializing) return;
