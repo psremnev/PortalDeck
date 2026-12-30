@@ -28,7 +28,7 @@
                                 <Setter TargetName="Track" Property="Background" Value="#0D9488"/>
                                 <Setter TargetName="Track" Property="BorderBrush" Value="#14B8A6"/>
                                 <Setter TargetName="Thumb" Property="Fill" Value="White"/>
-                                <Setter TargetName="Thumb" Property="HorizontalAlignment="Right"/>
+                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
