@@ -1,6 +1,7 @@
 <Window x:Class="PortalDeck.GameLauncherWindow" WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
         Background="#0B0C10" Foreground="White" Topmost="True"
         KeyDown="Window_KeyDown" PreviewMouseWheel="Window_MouseWheel">
     <Window.Resources>
@@ -58,22 +59,89 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Красивый тёмный стиль для выпадающего списка обоев -->
+        <Style x:Key="DarkComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#24242C"/>
+            <Setter Property="BorderBrush" Value="#3A3A46"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                          BorderThickness="{TemplateBinding BorderThickness}" Foreground="White" Cursor="Hand">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                                            <Grid Margin="10,0,8,0">
+                                                <TextBlock Text="▾" Foreground="#A1A1AA" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}"
+                                              VerticalAlignment="Center" Margin="10,0,26,0"/>
+                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
+                                <Border Background="#1E1E26" BorderBrush="#3A3A46" BorderThickness="1" CornerRadius="8"
+                                        Margin="0,4,0,0" MinWidth="{TemplateBinding ActualWidth}">
+                                    <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Hidden">
+                                        <StackPanel IsItemsHost="True"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="#E4E4E7"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="6" Margin="3,2">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#0D9488"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2D2D39"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid Name="RootBgGrid" Background="#0B0C10">
         <!-- Широкоформатный динамический фон игры -->
         <Grid IsHitTestVisible="False">
-            <Image Name="ImgBgHero" Stretch="UniformToFill" Opacity="0.55">
+            <Image Name="ImgBgHero" Stretch="UniformToFill" Opacity="0.58">
                 <Image.Effect>
-                    <BlurEffect Radius="10"/>
+                    <BlurEffect Radius="8"/>
                 </Image.Effect>
             </Image>
             <Border>
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#A80B0C10" Offset="0"/>
-                        <GradientStop Color="#550B0C10" Offset="0.45"/>
-                        <GradientStop Color="#F00B0C10" Offset="1"/>
+                        <GradientStop Color="#990B0C10" Offset="0"/>
+                        <GradientStop Color="#440B0C10" Offset="0.45"/>
+                        <GradientStop Color="#EE0B0C10" Offset="1"/>
                     </LinearGradientBrush>
                 </Border.Background>
             </Border>
@@ -90,7 +158,7 @@
         </Grid>
                 <!-- Выпадающая панель настроек в режиме лаунчера -->
         <Border Name="SettingsPanel" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
-                Margin="0,86,36,0" Width="290" Background="#F518181D" BorderBrush="#32323C" BorderThickness="1.5"
+                Margin="0,86,36,0" Width="295" Background="#F518181D" BorderBrush="#32323C" BorderThickness="1.5"
                 CornerRadius="14" Padding="16" Panel.ZIndex="10">
             <StackPanel>
                 <CheckBox Name="ChkAutoHide" Content="Автоскрытие оригинала" Style="{StaticResource ToggleSwitchStyle}"
@@ -108,17 +176,26 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <ComboBox Name="CmbBgPreset" Height="32" FontSize="12.5" SelectionChanged="CmbBgPreset_SelectionChanged">
+                    <ComboBox Name="CmbBgPreset" Height="34" FontSize="12.5" Style="{StaticResource DarkComboBoxStyle}"
+                              SelectionChanged="CmbBgPreset_SelectionChanged">
                         <ComboBoxItem Tag="steam" Content="Арт игры из Steam"/>
                         <ComboBoxItem Tag="dark" Content="Тёмный минимализм"/>
                         <ComboBoxItem Tag="bloodborne" Content="Bloodborne (Готика)"/>
-                        <ComboBoxItem Tag="re" Content="Resident Evil (Хоррор)"/>
-                        <ComboBoxItem Tag="cyberpunk" Content="Cyberpunk 2077 (Неон)"/>
-                        <ComboBoxItem Tag="elden" Content="Elden Ring (Фэнтези)"/>
+                        <ComboBoxItem Tag="re" Content="Resident Evil"/>
+                        <ComboBoxItem Tag="cyberpunk" Content="Cyberpunk 2077"/>
+                        <ComboBoxItem Tag="elden" Content="Elden Ring"/>
                         <ComboBoxItem Tag="custom" Content="Своя картинка..."/>
                     </ComboBox>
                     <Button Name="BtnPickBg" Grid.Column="1" Content="📂" Click="BtnPickBg_Click" Margin="6,0,0,0"
-                            Width="32" Height="32" Background="#24242C" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                            Width="34" Height="34" Background="#24242C" Foreground="White" BorderThickness="0" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                 </Grid>
 
                 <Button Name="BtnDeleteWidget" Content="🗑 Убрать виджет (вернуть папку)" Click="BtnDeleteWidget_Click"
