@@ -17,16 +17,16 @@ namespace PortalDeck
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
         public string FolderPath { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
-        public string AccentHex { get; set; } = "#1E293B";
+        public string AccentHex { get; set; } = "#18181D"; // Классический тёмный по умолчанию
         public double Left { get; set; } = 80;
         public double Top { get; set; } = 80;
         public double Width { get; set; } = 330;
-        public double Height { get; set; } = 360;
+        public double Height { get; set; } = 340;
         public bool IsExpanded { get; set; } = true;
         public bool AutoHideOriginal { get; set; } = true;
         public bool IsGameLauncher { get; set; } = false;
         public bool FetchSteamCovers { get; set; } = true;
-        public string LauncherBgMode { get; set; } = "steam";
+        public string LauncherBgMode { get; set; } = "steam"; // "dark", "steam", "bloodborne", "re", "cyberpunk", "elden", "custom"
         public string CustomBgPath { get; set; } = string.Empty;
     }
 
@@ -150,8 +150,9 @@ namespace PortalDeck
 
         private static HttpClient CreateHttpClient()
         {
-            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) PortalDeck/1.0");
+            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36");
+            client.DefaultRequestHeaders.Referrer = new Uri("https://steampowered.com");
             return client;
         }
 
@@ -161,27 +162,29 @@ namespace PortalDeck
 
         private static string NormalizeGameName(string rawName)
         {
-            // Разделяем слитные слова (например: CONTROLResonant -> CONTROL Resonant, Witcher3 -> Witcher 3)
             string spaced = Regex.Replace(rawName, @"([A-Z]{2,})([A-Z][a-z])", "$1 $2");
             spaced = Regex.Replace(spaced, @"([a-z])([A-Z])", "$1 $2");
             spaced = Regex.Replace(spaced, @"([a-zA-Z])(\d)", "$1 $2");
             return Regex.Replace(spaced, @"[^\w\s\-]", " ").Trim();
         }
 
-        private static async Task<int?> FindSteamAppIdAsync(string rawName)
+        private static async Task<(int? appId, string? tinyImage)> SearchSteamAsync(string rawName)
         {
             string query = NormalizeGameName(rawName);
-            if (string.IsNullOrWhiteSpace(query)) return null;
+            if (string.IsNullOrWhiteSpace(query)) return (null, null);
 
-            string url = $"https://steampowered.com{Uri.EscapeDataString(query)}&l=english&cc=US";
+            string url = $"https://steampowered.com{Uri.EscapeDataString(query)}&l=english&cc=RU";
             string json = await Http.GetStringAsync(url);
             using var doc = JsonDocument.Parse(json);
 
             if (doc.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0)
             {
-                return items[0].GetProperty("id").GetInt32();
+                var first = items[0];
+                int id = first.GetProperty("id").GetInt32();
+                string? tiny = first.TryGetProperty("tiny_image", out var tProp) ? tProp.GetString() : null;
+                return (id, tiny);
             }
-            return null;
+            return (null, null);
         }
 
         public static async Task<ImageSource?> GetCoverAsync(string gameName)
@@ -198,10 +201,10 @@ namespace PortalDeck
                 if (File.Exists(cachedPath))
                     return LoadImageFromDisk(cachedPath);
 
-                int? appId = await FindSteamAppIdAsync(gameName);
+                var (appId, tinyImage) = await SearchSteamAsync(gameName);
                 if (appId == null) return null;
 
-                string[] urls =
+                var candidates = new List<string>
                 {
                     $"https://steamstatic.com{appId}/library_600x900_2x.jpg",
                     $"https://steamstatic.com{appId}/library_600x900.jpg",
@@ -209,7 +212,13 @@ namespace PortalDeck
                     $"https://steamstatic.com{appId}/header.jpg"
                 };
 
-                foreach (var coverUrl in urls)
+                if (!string.IsNullOrEmpty(tinyImage))
+                {
+                    candidates.Add(tinyImage.Replace("capsule_231x87", "header"));
+                    candidates.Add(tinyImage);
+                }
+
+                foreach (var coverUrl in candidates)
                 {
                     try
                     {
@@ -241,17 +250,23 @@ namespace PortalDeck
                 if (File.Exists(cachedPath))
                     return LoadImageFromDisk(cachedPath);
 
-                int? appId = await FindSteamAppIdAsync(gameName);
+                var (appId, tinyImage) = await SearchSteamAsync(gameName);
                 if (appId == null) return null;
 
-                string[] urls =
+                var candidates = new List<string>
                 {
                     $"https://steamstatic.com{appId}/library_hero.jpg",
                     $"https://steamstatic.com{appId}/library_hero.jpg",
                     $"https://steamstatic.com{appId}/header.jpg"
                 };
 
-                foreach (var heroUrl in urls)
+                if (!string.IsNullOrEmpty(tinyImage))
+                {
+                    candidates.Add(tinyImage.Replace("capsule_231x87", "page_bg_generated_v6b"));
+                    candidates.Add(tinyImage.Replace("capsule_231x87", "header"));
+                }
+
+                foreach (var heroUrl in candidates)
                 {
                     try
                     {
@@ -276,7 +291,6 @@ namespace PortalDeck
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.DecodePixelWidth = 400;
             bmp.StreamSource = ms;
             bmp.EndInit();
             bmp.Freeze();
