@@ -1,0 +1,122 @@
+<Window x:Class="PortalDeck.PortalWidget"
+        xmlns="http://microsoft.com"
+        xmlns:x="http://microsoft.com"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" SizeToContent="Height" Width="320" ResizeMode="NoResize">
+    <Grid>
+        <!-- Основной монолитный контейнер виджета -->
+        <Border Name="MainCard" Background="#E618181D" BorderBrush="#0D9488" BorderThickness="1.5"
+                CornerRadius="12" Margin="6">
+            <StackPanel>
+                <!-- Шапка в едином цвете с окном -->
+                <Grid Height="42" Margin="12,0,8,0" MouseLeftButtonDown="Header_MouseDown">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Кружок выбранного цвета (открывает радиальную палитру) -->
+                    <Button Name="BtnColorWheel" Grid.Column="0" Width="18" Height="18" Margin="0,0,10,0"
+                            Click="BtnColorWheel_Click" Cursor="Hand" ToolTip="Выбрать цвет">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Ellipse Name="ColorDot" Fill="{TemplateBinding Background}"
+                                         Stroke="#FFFFFF" StrokeThickness="1.5"/>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                    <!-- Заголовок папки (редактируется по клику) -->
+                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Name="TxtTitle" Text="Папка" Foreground="#F4F4F5" FontSize="13.5"
+                                   FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Cursor="Hand"
+                                   MouseLeftButtonDown="TxtTitle_MouseDown"/>
+                        <TextBox Name="EditTitleBox" Visibility="Collapsed" FontSize="13.5" FontWeight="SemiBold"
+                                 Background="#24242C" Foreground="White" BorderBrush="#14B8A6" BorderThickness="1"
+                                 Padding="4,1" KeyDown="EditTitleBox_KeyDown" LostFocus="EditTitleBox_LostFocus"/>
+                    </Grid>
+
+                    <!-- Кнопки справа: поиск, контрастное раскрытие, шестерёнка -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Name="BtnSearch" Content="🔍" Click="BtnSearch_Click" Width="26" Height="26"
+                                Background="Transparent" Foreground="#A1A1AA" BorderThickness="0" Cursor="Hand" FontSize="12"/>
+
+                        <!-- Контрастная кнопка раскрытия/сворачивания -->
+                        <Button Name="BtnToggle" Content="▾" Click="BtnToggle_Click" Width="26" Height="26" Margin="2,0"
+                                Cursor="Hand" Foreground="White" FontSize="12">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="#880F0F14" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="6">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <Button Name="BtnSettings" Content="⚙" Click="BtnSettings_Click" Width="26" Height="26"
+                                Background="Transparent" Foreground="#A1A1AA" BorderThickness="0" Cursor="Hand" FontSize="13"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Выдвижная строка поиска -->
+                <Border Name="SearchBar" Visibility="Collapsed" Margin="12,0,12,8" Background="#121216"
+                        BorderBrush="#2E2E36" BorderThickness="1" CornerRadius="8" Padding="8,4">
+                    <TextBox Name="TxtSearch" Background="Transparent" Foreground="White" BorderThickness="0"
+                             FontSize="12.5" TextChanged="TxtSearch_TextChanged"/>
+                </Border>
+
+                <!-- Панель настроек конкретной папки (по шестерёнке) -->
+                <Border Name="SettingsPanel" Visibility="Collapsed" Margin="10,0,10,10" Background="#121216"
+                        BorderBrush="#2A2A32" BorderThickness="1" CornerRadius="9" Padding="10">
+                    <StackPanel>
+                        <CheckBox Name="ChkAutoHide" Content="Автоскрытие оригинала" Foreground="#E4E4E7" FontSize="12"
+                                  Margin="0,0,0,8" Cursor="Hand" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+
+                        <CheckBox Name="ChkGameMode" Content="Игровой лаунчер" Foreground="#E4E4E7" FontSize="12"
+                                  Margin="0,0,0,6" Cursor="Hand" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+
+                        <CheckBox Name="ChkSteamCovers" Content="Обложки из Steam" Foreground="#A1A1AA" FontSize="12"
+                                  Margin="18,0,0,10" Cursor="Hand" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+
+                        <Button Name="BtnDeleteWidget" Content="🗑 Убрать виджет (вернуть папку)" Click="BtnDeleteWidget_Click"
+                                Padding="8,5" FontSize="11.5" Background="#2A181A" Foreground="#F87171" BorderThickness="0" Cursor="Hand"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Сетка файлов и ярлыков папки -->
+                <ScrollViewer Name="ContentArea" MaxHeight="340" VerticalScrollBarVisibility="Hidden" Margin="8,0,8,10">
+                    <ItemsControl Name="FilesList">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="68" Height="78" Margin="3" CornerRadius="8" Background="Transparent"
+                                        Cursor="Hand" MouseLeftButtonDown="FileItem_Click" Tag="{Binding FullPath}"
+                                        ToolTip="{Binding DisplayName}">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <Image Source="{Binding Icon}" Width="34" Height="34" Margin="0,4,0,5"/>
+                                        <TextBlock Text="{Binding DisplayName}" Foreground="#E4E4E7" FontSize="11"
+                                                   TextAlignment="Center" TextWrapping="Wrap" MaxHeight="28"
+                                                   TextTrimming="CharacterEllipsis" Margin="2,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
+
+        <!-- Радиальное меню выбора цвета (поверх виджета) -->
+        <Popup Name="RadialColorPopup" PlacementTarget="{Binding ElementName=BtnColorWheel}"
+               Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+            <Border Background="#F216161B" BorderBrush="#32323C" BorderThickness="1.5" CornerRadius="85" Width="170" Height="170" Margin="6">
+                <Canvas Name="RadialCanvas" Width="160" Height="160"/>
+            </Border>
+        </Popup>
+    </Grid>
+</Window>
