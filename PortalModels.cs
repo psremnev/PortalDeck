@@ -205,9 +205,10 @@ namespace PortalDeck
 
                 string safeFile = Regex.Replace(cleanName.ToLowerInvariant(), @"\s+", "_") + ".jpg";
                 string cachedPath = Path.Combine(CacheDir, safeFile);
+                string heroPath = Path.Combine(CacheDir, safeFile.Replace(".jpg", "_hero.jpg"));
 
-                if (File.Exists(cachedPath))
-                    File.Delete(cachedPath);
+                if (File.Exists(cachedPath)) File.Delete(cachedPath);
+                if (File.Exists(heroPath)) File.Delete(heroPath);
             }
             catch { }
         }
