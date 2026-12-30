@@ -17,14 +17,16 @@ namespace PortalDeck
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
         public string FolderPath { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
-        public string AccentHex { get; set; } = "#0D9488";
+        public string AccentHex { get; set; } = "#1E293B";
         public double Left { get; set; } = 80;
         public double Top { get; set; } = 80;
+        public double Width { get; set; } = 330;
+        public double Height { get; set; } = 360;
         public bool IsExpanded { get; set; } = true;
         public bool AutoHideOriginal { get; set; } = true;
         public bool IsGameLauncher { get; set; } = false;
         public bool FetchSteamCovers { get; set; } = true;
-        public string LauncherBgMode { get; set; } = "steam"; // "dark", "steam", "custom"
+        public string LauncherBgMode { get; set; } = "steam";
         public string CustomBgPath { get; set; } = string.Empty;
     }
 
@@ -99,9 +101,9 @@ namespace PortalDeck
                 if (!Directory.Exists(folderPath)) return;
                 var attr = File.GetAttributes(folderPath);
                 if (hide)
-                    File.SetAttributes(folderPath, attr | FileAttributes.Hidden);
+                    File.SetAttributes(folderPath, attr | FileAttributes.Hidden | FileAttributes.System);
                 else
-                    File.SetAttributes(folderPath, attr & ~FileAttributes.Hidden);
+                    File.SetAttributes(folderPath, attr & ~FileAttributes.Hidden & ~FileAttributes.System);
             }
             catch { }
         }
@@ -142,21 +144,52 @@ namespace PortalDeck
             return Icon.FromHandle(bmp.GetHicon());
         }
     }
-
-    public static class SteamCoverService
+        public static class SteamCoverService
     {
-        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
+        private static readonly HttpClient Http = CreateHttpClient();
+
+        private static HttpClient CreateHttpClient()
+        {
+            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) PortalDeck/1.0");
+            return client;
+        }
 
         private static string CacheDir => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "PortalDeck", "Covers");
+
+        private static string NormalizeGameName(string rawName)
+        {
+            // Разделяем слитные слова (например: CONTROLResonant -> CONTROL Resonant, Witcher3 -> Witcher 3)
+            string spaced = Regex.Replace(rawName, @"([A-Z]{2,})([A-Z][a-z])", "$1 $2");
+            spaced = Regex.Replace(spaced, @"([a-z])([A-Z])", "$1 $2");
+            spaced = Regex.Replace(spaced, @"([a-zA-Z])(\d)", "$1 $2");
+            return Regex.Replace(spaced, @"[^\w\s\-]", " ").Trim();
+        }
+
+        private static async Task<int?> FindSteamAppIdAsync(string rawName)
+        {
+            string query = NormalizeGameName(rawName);
+            if (string.IsNullOrWhiteSpace(query)) return null;
+
+            string url = $"https://steampowered.com{Uri.EscapeDataString(query)}&l=english&cc=US";
+            string json = await Http.GetStringAsync(url);
+            using var doc = JsonDocument.Parse(json);
+
+            if (doc.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0)
+            {
+                return items[0].GetProperty("id").GetInt32();
+            }
+            return null;
+        }
 
         public static async Task<ImageSource?> GetCoverAsync(string gameName)
         {
             try
             {
                 Directory.CreateDirectory(CacheDir);
-                string cleanName = Regex.Replace(gameName, @"[^\w\s\-]", "").Trim();
+                string cleanName = NormalizeGameName(gameName);
                 if (string.IsNullOrWhiteSpace(cleanName)) return null;
 
                 string safeFile = Regex.Replace(cleanName.ToLowerInvariant(), @"\s+", "_") + ".jpg";
@@ -165,17 +198,71 @@ namespace PortalDeck
                 if (File.Exists(cachedPath))
                     return LoadImageFromDisk(cachedPath);
 
-                string url = $"https://steampowered.com{Uri.EscapeDataString(cleanName)}&l=english&cc=US";
-                string json = await Http.GetStringAsync(url);
-                using var doc = JsonDocument.Parse(json);
+                int? appId = await FindSteamAppIdAsync(gameName);
+                if (appId == null) return null;
 
-                if (doc.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0)
+                string[] urls =
                 {
-                    int appId = items[0].GetProperty("id").GetInt32();
-                    string coverUrl = $"https://steamstatic.com{appId}/library_600x900_2x.jpg";
-                    byte[] imgBytes = await Http.GetByteArrayAsync(coverUrl);
-                    await File.WriteAllBytesAsync(cachedPath, imgBytes);
+                    $"https://steamstatic.com{appId}/library_600x900_2x.jpg",
+                    $"https://steamstatic.com{appId}/library_600x900.jpg",
+                    $"https://steamstatic.com{appId}/library_600x900.jpg",
+                    $"https://steamstatic.com{appId}/header.jpg"
+                };
+
+                foreach (var coverUrl in urls)
+                {
+                    try
+                    {
+                        byte[] imgBytes = await Http.GetByteArrayAsync(coverUrl);
+                        if (imgBytes.Length > 1000)
+                        {
+                            await File.WriteAllBytesAsync(cachedPath, imgBytes);
+                            return LoadImageFromDisk(cachedPath);
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        public static async Task<ImageSource?> GetHeroBgAsync(string gameName)
+        {
+            try
+            {
+                Directory.CreateDirectory(CacheDir);
+                string cleanName = NormalizeGameName(gameName);
+                if (string.IsNullOrWhiteSpace(cleanName)) return null;
+
+                string safeFile = Regex.Replace(cleanName.ToLowerInvariant(), @"\s+", "_") + "_hero.jpg";
+                string cachedPath = Path.Combine(CacheDir, safeFile);
+
+                if (File.Exists(cachedPath))
                     return LoadImageFromDisk(cachedPath);
+
+                int? appId = await FindSteamAppIdAsync(gameName);
+                if (appId == null) return null;
+
+                string[] urls =
+                {
+                    $"https://steamstatic.com{appId}/library_hero.jpg",
+                    $"https://steamstatic.com{appId}/library_hero.jpg",
+                    $"https://steamstatic.com{appId}/header.jpg"
+                };
+
+                foreach (var heroUrl in urls)
+                {
+                    try
+                    {
+                        byte[] imgBytes = await Http.GetByteArrayAsync(heroUrl);
+                        if (imgBytes.Length > 1000)
+                        {
+                            await File.WriteAllBytesAsync(cachedPath, imgBytes);
+                            return LoadImageFromDisk(cachedPath);
+                        }
+                    }
+                    catch { }
                 }
             }
             catch { }
@@ -189,7 +276,7 @@ namespace PortalDeck
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.DecodePixelWidth = 360;
+            bmp.DecodePixelWidth = 400;
             bmp.StreamSource = ms;
             bmp.EndInit();
             bmp.Freeze();
@@ -200,7 +287,7 @@ namespace PortalDeck
         {
             try
             {
-                string cleanName = Regex.Replace(gameName, @"[^\w\s\-]", "").Trim();
+                string cleanName = NormalizeGameName(gameName);
                 if (string.IsNullOrWhiteSpace(cleanName)) return;
 
                 string safeFile = Regex.Replace(cleanName.ToLowerInvariant(), @"\s+", "_") + ".jpg";
@@ -211,49 +298,6 @@ namespace PortalDeck
                 if (File.Exists(heroPath)) File.Delete(heroPath);
             }
             catch { }
-        }
-
-        public static async Task<ImageSource?> GetHeroBgAsync(string gameName)
-        {
-            try
-            {
-                Directory.CreateDirectory(CacheDir);
-                string cleanName = Regex.Replace(gameName, @"[^\w\s\-]", "").Trim();
-                if (string.IsNullOrWhiteSpace(cleanName)) return null;
-
-                string safeFile = Regex.Replace(cleanName.ToLowerInvariant(), @"\s+", "_") + "_hero.jpg";
-                string cachedPath = Path.Combine(CacheDir, safeFile);
-
-                if (File.Exists(cachedPath))
-                    return LoadImageFromDisk(cachedPath);
-
-                string url = $"https://steampowered.com{Uri.EscapeDataString(cleanName)}&l=english&cc=US";
-                string json = await Http.GetStringAsync(url);
-                using var doc = JsonDocument.Parse(json);
-
-                if (doc.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0)
-                {
-                    int appId = items[0].GetProperty("id").GetInt32();
-                    byte[]? imgBytes = null;
-
-                    try
-                    {
-                        imgBytes = await Http.GetByteArrayAsync($"https://steamstatic.com{appId}/library_hero.jpg");
-                    }
-                    catch
-                    {
-                        imgBytes = await Http.GetByteArrayAsync($"https://steamstatic.com{appId}/header.jpg");
-                    }
-
-                    if (imgBytes != null && imgBytes.Length > 0)
-                    {
-                        await File.WriteAllBytesAsync(cachedPath, imgBytes);
-                        return LoadImageFromDisk(cachedPath);
-                    }
-                }
-            }
-            catch { }
-            return null;
         }
     }
 }
