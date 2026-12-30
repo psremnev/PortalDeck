@@ -29,6 +29,9 @@ namespace PortalDeck
         public PortalWidget(PortalConfig portal, string lang, Action onChanged, Action<PortalWidget> onRemove)
         {
             InitializeComponent();
+            HeaderDragGrid.Cursor = GrabCursor;
+            ContentArea.Cursor = GrabCursor;
+            LauncherTileGrid.Cursor = GrabCursor;
             _portal = portal;
             _lang = lang;
             _onChanged = onChanged;
@@ -242,13 +245,15 @@ namespace PortalDeck
 
             if (e.LeftButton == MouseButtonState.Pressed)
             {
+                Cursor = GrabbingCursor;
                 DragMove();
+                Cursor = GrabCursor;
                 _portal.Left = Left;
                 _portal.Top = Top;
                 _onChanged();
             }
         }
-
+        
         private void Widget_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (e.Handled) return;
