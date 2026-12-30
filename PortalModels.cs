@@ -129,7 +129,7 @@ namespace PortalDeck
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
             using var bg = new SolidBrush(System.Drawing.Color.FromArgb(22, 22, 26));
-            using var pen = new Pen(System.Drawing.Color.FromArgb(20, 184, 166), 2f);
+            using var pen = new System.Drawing.Pen(System.Drawing.Color.FromArgb(20, 184, 166), 2f);
             g.FillEllipse(bg, 1, 1, 30, 30);
             g.DrawEllipse(pen, 1, 1, 30, 30);
 
