@@ -110,12 +110,39 @@
                 </ScrollViewer>
             </StackPanel>
         </Border>
-
-        <!-- Радиальное меню выбора цвета (поверх виджета) -->
+        
+        <!-- Плавный HSV цветовой круг со шкалой яркости (без лишних полей) -->
         <Popup Name="RadialColorPopup" PlacementTarget="{Binding ElementName=BtnColorWheel}"
                Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
-            <Border Background="#F216161B" BorderBrush="#32323C" BorderThickness="1.5" CornerRadius="85" Width="170" Height="170" Margin="6">
-                <Canvas Name="RadialCanvas" Width="160" Height="160"/>
+            <Border Background="#F518181D" BorderBrush="#32323C" BorderThickness="1.5" CornerRadius="14" Padding="12" Margin="6">
+                <StackPanel Orientation="Horizontal">
+                    <!-- Цветовой круг (Hue + Saturation) -->
+                    <Grid Width="140" Height="140" Cursor="Cross"
+                          MouseLeftButtonDown="Wheel_MouseDown" MouseMove="Wheel_MouseMove" MouseLeftButtonUp="Wheel_MouseUp">
+                        <Image Name="ImgColorWheel" Width="140" Height="140"/>
+                        <Canvas IsHitTestVisible="False">
+                            <Ellipse Name="WheelCursor" Width="10" Height="10" Stroke="Black" StrokeThickness="1.5" Fill="White"
+                                     Canvas.Left="65" Canvas.Top="65"/>
+                        </Canvas>
+                    </Grid>
+
+                    <!-- Вертикальный ползунок яркости (Value) -->
+                    <Grid Width="18" Height="140" Margin="12,0,0,0" Cursor="SizeNS"
+                          MouseLeftButtonDown="Val_MouseDown" MouseMove="Val_MouseMove" MouseLeftButtonUp="Val_MouseUp">
+                        <Border Name="ValSliderBg" CornerRadius="5" BorderBrush="#44FFFFFF" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="White" Offset="0"/>
+                                    <GradientStop Color="Black" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Canvas IsHitTestVisible="False">
+                            <Ellipse Name="ValCursor" Width="10" Height="10" Stroke="Black" StrokeThickness="1.5" Fill="White"
+                                     Canvas.Left="4" Canvas.Top="0"/>
+                        </Canvas>
+                    </Grid>
+                </StackPanel>
             </Border>
         </Popup>
     </Grid>
