@@ -170,38 +170,37 @@ namespace PortalDeck
 
         private static async Task<(int? appId, string? tinyImage)> SearchSteamAsync(string rawName)
         {
-            string baseQuery = NormalizeGameName(rawName);
-            if (string.IsNullOrWhiteSpace(baseQuery)) return (null, null);
+            string q = NormalizeGameName(rawName);
+            if (string.IsNullOrWhiteSpace(q)) return (null, null);
 
-            // Формируем список вариантов запроса: от полного имени к сокращённым
-            var words = baseQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var queries = new List<string> { baseQuery };
-
-            for (int len = words.Length - 1; len >= 1; len--)
+            try
             {
-                string sub = string.Join(" ", words.Take(len));
-                if (sub.Length >= 3 && !queries.Contains(sub))
-                    queries.Add(sub);
-            }
+                string apiHost = "https://store." + "steampowered.com";
+                string url = apiHost + "/api/storesearch/?term=" + Uri.EscapeDataString(q) + "&l=english&cc=US";
+                string json = await Http.GetStringAsync(url);
+                using var doc = JsonDocument.Parse(json);
 
-            foreach (var q in queries)
-            {
-                try
+                if (doc.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0)
                 {
-                    string url = $"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(q)}&l=english&cc=US";
-                    string json = await Http.GetStringAsync(url);
-                    using var doc = JsonDocument.Parse(json);
-
-                    if (doc.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0)
+                    // Ищем основную игру, пропуская DLC и саундтреки, если есть выбор
+                    JsonElement chosen = items[0];
+                    foreach (var item in items.EnumerateArray())
                     {
-                        var first = items[0];
-                        int id = first.GetProperty("id").GetInt32();
-                        string? tiny = first.TryGetProperty("tiny_image", out var tProp) ? tProp.GetString() : null;
-                        return (id, tiny);
+                        string itemName = item.TryGetProperty("name", out var nProp) ? nProp.GetString() ?? "" : "";
+                        if (!itemName.Contains("DLC", StringComparison.OrdinalIgnoreCase) &&
+                            !itemName.Contains("Soundtrack", StringComparison.OrdinalIgnoreCase))
+                        {
+                            chosen = item;
+                            break;
+                        }
                     }
+
+                    int id = chosen.GetProperty("id").GetInt32();
+                    string? tiny = chosen.TryGetProperty("tiny_image", out var tProp) ? tProp.GetString() : null;
+                    return (id, tiny);
                 }
-                catch { }
             }
+            catch { }
 
             return (null, null);
         }
