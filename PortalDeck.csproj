@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-<Resource Include="Wallpapers\*.jpg" />
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -11,5 +10,9 @@
     <AssemblyName>PortalDeck</AssemblyName>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Wallpapers\*.jpg" />
+  </ItemGroup>
 
 </Project>
