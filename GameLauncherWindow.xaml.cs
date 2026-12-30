@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace PortalDeck
 {
@@ -103,7 +104,8 @@ namespace PortalDeck
                 }
             }
         }
-                private void RenderCarousel()
+
+        private void RenderCarousel()
         {
             CarouselPanel.Children.Clear();
             if (_items.Count == 0)
@@ -153,7 +155,6 @@ namespace PortalDeck
                 }
                 else
                 {
-                    // Красивая градиентная заглушка постера (как в макете)
                     var pair = PosterGradients[Math.Abs(item.DisplayName.GetHashCode()) % PosterGradients.Length];
                     card.Background = new LinearGradientBrush(pair.C1, pair.C2, 45);
 
@@ -209,8 +210,7 @@ namespace PortalDeck
 
             UpdateBackgroundForCurrentGame();
         }
-
-        private async void UpdateBackgroundForCurrentGame()
+                private async void UpdateBackgroundForCurrentGame()
         {
             string mode = _portal.LauncherBgMode;
             RootBgGrid.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(11, 12, 16));
@@ -221,44 +221,49 @@ namespace PortalDeck
                 return;
             }
 
-            if (mode == "custom" && System.IO.File.Exists(_portal.CustomBgPath))
+            // Загрузка вшитых обоев из ресурсов приложения (Wallpapers/*.jpg)
+            string? embeddedFile = mode switch
+            {
+                "bloodborne" => "bloodborne_gothic.jpg",
+                "re" => "resident_evil.jpg",
+                "cyberpunk" => "cyberpunk.jpg",
+                "elden" => "elden_ring.jpg",
+                _ => null
+            };
+
+            if (!string.IsNullOrEmpty(embeddedFile))
             {
                 try
                 {
-                    ImgBgHero.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(_portal.CustomBgPath));
+                    var uri = new Uri($"pack://application:,,,/Wallpapers/{embeddedFile}", UriKind.Absolute);
+                    ImgBgHero.Source = new BitmapImage(uri);
                 }
                 catch { ImgBgHero.Source = null; }
                 return;
             }
 
-            // Пресеты популярных игр (подтягиваем арт из Steam или ставим тематический градиент)
-            string? searchTopic = mode switch
+            if (mode == "custom" && System.IO.File.Exists(_portal.CustomBgPath))
             {
-                "bloodborne" => "Dark Souls III",
-                "re" => "Resident Evil Village",
-                "cyberpunk" => "Cyberpunk 2077",
-                "elden" => "Elden Ring",
-                "steam" => _items[_selectedIndex].DisplayName,
-                _ => null
-            };
+                try
+                {
+                    ImgBgHero.Source = new BitmapImage(new Uri(_portal.CustomBgPath));
+                }
+                catch { ImgBgHero.Source = null; }
+                return;
+            }
 
-            if (mode == "bloodborne")
-                RootBgGrid.Background = new LinearGradientBrush(System.Windows.Media.Color.FromRgb(28, 12, 22), System.Windows.Media.Color.FromRgb(9, 10, 15), 60);
-            else if (mode == "re")
-                RootBgGrid.Background = new LinearGradientBrush(System.Windows.Media.Color.FromRgb(18, 28, 24), System.Windows.Media.Color.FromRgb(8, 10, 12), 60);
-
-            if (!string.IsNullOrEmpty(searchTopic))
+            if (mode == "steam")
             {
-                string cacheKey = mode == "steam" ? _items[_selectedIndex].FullPath : $"preset_{mode}";
-                if (_heroBgs.TryGetValue(cacheKey, out var cachedHero))
+                var currentItem = _items[_selectedIndex];
+                if (_heroBgs.TryGetValue(currentItem.FullPath, out var cachedHero))
                 {
                     ImgBgHero.Source = cachedHero;
                     return;
                 }
 
-                var hero = await SteamCoverService.GetHeroBgAsync(searchTopic);
-                _heroBgs[cacheKey] = hero;
-                if (_portal.LauncherBgMode == mode)
+                var hero = await SteamCoverService.GetHeroBgAsync(currentItem.DisplayName);
+                _heroBgs[currentItem.FullPath] = hero;
+                if (_portal.LauncherBgMode == mode && _items.Count > _selectedIndex && _items[_selectedIndex].FullPath == currentItem.FullPath)
                 {
                     ImgBgHero.Source = hero;
                 }
@@ -324,7 +329,7 @@ namespace PortalDeck
             else if (e.Key == Key.Enter) LaunchSelected();
         }
 
-                private void Window_MouseWheel(object sender, MouseWheelEventArgs e)
+        private void Window_MouseWheel(object sender, MouseWheelEventArgs e)
         {
             if (e.Delta > 0 && _selectedIndex > 0)
             {
