@@ -44,6 +44,7 @@ namespace PortalDeck
         private readonly DispatcherTimer _gamepadTimer;
         private ushort _prevButtons;
         private DateTime _lastStickMove = DateTime.MinValue;
+        private DateTime _settingsClosedAt = DateTime.MinValue;
         private int _selectedIndex;
         private bool _isInitializing = true;
 
@@ -61,6 +62,7 @@ namespace PortalDeck
             Action onSettingsChanged, Action onRemoveWidget)
         {
             InitializeComponent();
+            SettingsPopup.Closed += (_, _) => _settingsClosedAt = DateTime.Now;
             _portal = portal;
             _items = items;
             _lang = lang;
@@ -476,6 +478,9 @@ namespace PortalDeck
 
         private void BtnSettings_Click(object sender, RoutedEventArgs e)
         {
+            if ((DateTime.Now - _settingsClosedAt).TotalMilliseconds < 200)
+                return;
+
             SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
         }
 
