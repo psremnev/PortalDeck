@@ -203,7 +203,7 @@
         </Border>
 
         <!-- Всплывающее окно настроек -->
-        <Popup Name="SettingsPopup" PlacementTarget="{Binding ElementName=MainCard}"
+        <Popup Name="SettingsPopup" PlacementTarget="{Binding ElementName=BtnSettings}"
                Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
             <Border Background="#F518181D" BorderBrush="#32323C" BorderThickness="1.5"
                     CornerRadius="12" Padding="14" Width="255" Margin="6">
@@ -232,7 +232,7 @@
         </Popup>
 
         <!-- Плавный HSV цветовой круг со шкалой яркости -->
-        <Popup Name="RadialColorPopup" PlacementTarget="{Binding ElementName=MainCard}"
+        <Popup Name="RadialColorPopup" PlacementTarget="{Binding ElementName=BtnColorWheel}"
                Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
             <Border Background="#F518181D" BorderBrush="#32323C" BorderThickness="1.5" CornerRadius="14" Padding="12" Margin="6">
                 <StackPanel Orientation="Horizontal">
