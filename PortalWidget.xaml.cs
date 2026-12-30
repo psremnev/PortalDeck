@@ -34,10 +34,8 @@ namespace PortalDeck
 
             Left = _portal.Left;
             Top = _portal.Top;
-            Width = Math.Max(248, _portal.Width);
             TxtTitle.Text = _portal.Title;
 
-            // Закрываем поле переименования при клике вне виджета
             Deactivated += (_, _) => CommitTitleEdit();
 
             RenderColorWheel();
@@ -207,9 +205,12 @@ namespace PortalDeck
             {
                 var baseColor = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
                 var bgColor = System.Windows.Media.Color.FromArgb(236, baseColor.R, baseColor.G, baseColor.B);
+                var brush = new SolidColorBrush(baseColor);
+
                 MainCard.Background = new SolidColorBrush(bgColor);
                 MainCard.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(85, 255, 255, 255));
-                BtnColorWheel.Background = new SolidColorBrush(baseColor);
+                BtnColorWheel.Background = brush;
+                BtnMiniColor.Background = brush;
             }
             catch { }
         }
@@ -222,12 +223,10 @@ namespace PortalDeck
 
         private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            if (_isInitializing) return;
-            _portal.Width = Width;
-            if (_portal.IsExpanded && !_portal.IsGameLauncher && Height >= 146)
-            {
-                _portal.Height = Height;
-            }
+            if (_isInitializing || _portal.IsGameLauncher || !_portal.IsExpanded) return;
+
+            if (Width >= 248) _portal.Width = Width;
+            if (Height >= 146) _portal.Height = Height;
             _onChanged();
         }
 
@@ -293,7 +292,7 @@ namespace PortalDeck
 
         private void BtnToggle_Click(object sender, RoutedEventArgs e)
         {
-            if (_portal.IsGameLauncher && !_portal.IsExpanded)
+            if (_portal.IsGameLauncher)
             {
                 OpenGameLauncher();
                 return;
@@ -307,21 +306,45 @@ namespace PortalDeck
         private void ApplyExpandState()
         {
             _isInitializing = true;
-            if (_portal.IsGameLauncher || !_portal.IsExpanded)
+
+            if (_portal.IsGameLauncher)
             {
-                _portal.IsExpanded = false;
-                ContentArea.Visibility = Visibility.Collapsed;
-                MinHeight = 56;
-                Height = 56;
-                BtnToggle.Content = _portal.IsGameLauncher ? "▶" : "▸";
+                // Компактный скруглённый квадрат без растягивания
+                NormalModeGrid.Visibility = Visibility.Collapsed;
+                LauncherTileGrid.Visibility = Visibility.Visible;
+                ResizeMode = ResizeMode.NoResize;
+                MinWidth = 108;
+                MinHeight = 108;
+                Width = 108;
+                Height = 108;
             }
             else
             {
-                ContentArea.Visibility = Visibility.Visible;
-                MinHeight = 146;
-                Height = Math.Max(146, _portal.Height);
-                BtnToggle.Content = "▾";
+                LauncherTileGrid.Visibility = Visibility.Collapsed;
+                NormalModeGrid.Visibility = Visibility.Visible;
+                ResizeMode = ResizeMode.CanResize;
+                MinWidth = 248;
+                Width = Math.Max(248, _portal.Width);
+
+                if (!_portal.IsExpanded)
+                {
+                    ContentArea.Visibility = Visibility.Collapsed;
+                    MinHeight = 56;
+                    Height = 56;
+                    BtnToggle.Content = "▸";
+                }
+                else
+                {
+                    ContentArea.Visibility = Visibility.Visible;
+                    MinHeight = 146;
+                    Height = Math.Max(146, _portal.Height);
+                    BtnToggle.Content = "▾";
+                }
+
+                // Гарантируем, что список файлов обновлён при возврате из лаунчера
+                LoadFiles();
             }
+
             _isInitializing = false;
         }
 
@@ -346,9 +369,14 @@ namespace PortalDeck
         {
             if (_isInitializing) return;
 
+            bool wasLauncher = _portal.IsGameLauncher;
             _portal.AutoHideOriginal = ChkAutoHide.IsChecked == true;
             _portal.IsGameLauncher = ChkGameMode.IsChecked == true;
             _portal.FetchSteamCovers = ChkSteamCovers.IsChecked == true;
+
+            // Если выключили режим игрового лаунчера — сразу разворачиваем обычный виджет с файлами
+            if (wasLauncher && !_portal.IsGameLauncher)
+                _portal.IsExpanded = true;
 
             ChkSteamCovers.Visibility = _portal.IsGameLauncher ? Visibility.Visible : Visibility.Collapsed;
             FolderHelper.SetFolderHidden(_portal.FolderPath, _portal.AutoHideOriginal);
@@ -401,10 +429,11 @@ namespace PortalDeck
             }
 
             _allItems = list;
+            FilesList.ItemsSource = null;
             FilesList.ItemsSource = _allItems;
         }
 
-        private void FileItem_Click(object sender, MouseButtonEventArgs e)
+                private void FileItem_Click(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
             if (sender is Border border && border.Tag is string path)
