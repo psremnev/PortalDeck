@@ -1,0 +1,7 @@
+<Application x:Class="PortalDeck.App"
+             xmlns="http://microsoft.com"
+             xmlns:x="http://microsoft.com"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+    </Application.Resources>
+</Application>
