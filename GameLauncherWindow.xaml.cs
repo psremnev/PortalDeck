@@ -1,14 +1,38 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace PortalDeck
 {
     public partial class GameLauncherWindow : Window
     {
+        [StructLayout(LayoutKind.Sequential)]
+        private struct XINPUT_GAMEPAD
+        {
+            public ushort wButtons;
+            public byte bLeftTrigger;
+            public byte bRightTrigger;
+            public short sThumbLX;
+            public short sThumbLY;
+            public short sThumbRX;
+            public short sThumbRY;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct XINPUT_STATE
+        {
+            public uint dwPacketNumber;
+            public XINPUT_GAMEPAD Gamepad;
+        }
+
+        [DllImport("xinput1_4.dll")]
+        private static extern uint XInputGetState(uint dwUserIndex, ref XINPUT_STATE pState);
+
         private readonly PortalConfig _portal;
         private readonly List<PortalFileItem> _items;
         private readonly Dictionary<string, ImageSource?> _covers = new();
@@ -16,6 +40,10 @@ namespace PortalDeck
         private readonly Action _onSettingsChanged;
         private readonly Action _onRemoveWidget;
         private readonly string _lang;
+        private readonly DispatcherTimer _clockTimer;
+        private readonly DispatcherTimer _gamepadTimer;
+        private ushort _prevButtons;
+        private DateTime _lastStickMove = DateTime.MinValue;
         private int _selectedIndex;
         private bool _isInitializing = true;
 
@@ -42,6 +70,23 @@ namespace PortalDeck
             ApplyAccentColor();
             ApplyLanguage();
 
+            // Часы в правом верхнем углу
+            TxtClock.Text = DateTime.Now.ToString("HH:mm");
+            _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _clockTimer.Tick += (_, _) => TxtClock.Text = DateTime.Now.ToString("HH:mm");
+            _clockTimer.Start();
+
+            // Опрос Xbox-геймпада (XInput)
+            _gamepadTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            _gamepadTimer.Tick += GamepadTimer_Tick;
+            _gamepadTimer.Start();
+
+            Closed += (_, _) =>
+            {
+                _clockTimer.Stop();
+                _gamepadTimer.Stop();
+            };
+
             ChkAutoHide.IsChecked = _portal.AutoHideOriginal;
             ChkGameMode.IsChecked = _portal.IsGameLauncher;
             ChkSteamCovers.IsChecked = _portal.FetchSteamCovers;
@@ -64,14 +109,55 @@ namespace PortalDeck
                 _ = LoadAllCoversAsync();
         }
 
+        private void GamepadTimer_Tick(object? sender, EventArgs e)
+        {
+            try
+            {
+                var state = new XINPUT_STATE();
+                if (XInputGetState(0, ref state) != 0) return;
+
+                ushort btn = state.Gamepad.wButtons;
+                ushort newlyPressed = (ushort)(btn & ~_prevButtons);
+                _prevButtons = btn;
+
+                const ushort DPAD_LEFT = 0x0004;
+                const ushort DPAD_RIGHT = 0x0008;
+                const ushort START = 0x0010;
+                const ushort BTN_A = 0x1000;
+                const ushort BTN_B = 0x2000;
+
+                bool moveLeft = (newlyPressed & DPAD_LEFT) != 0;
+                bool moveRight = (newlyPressed & DPAD_RIGHT) != 0;
+
+                if ((DateTime.Now - _lastStickMove).TotalMilliseconds > 220)
+                {
+                    if (state.Gamepad.sThumbLX < -16000) { moveLeft = true; _lastStickMove = DateTime.Now; }
+                    else if (state.Gamepad.sThumbLX > 16000) { moveRight = true; _lastStickMove = DateTime.Now; }
+                }
+
+                if (moveLeft && _selectedIndex > 0) { _selectedIndex--; RenderCarousel(); }
+                if (moveRight && _selectedIndex < _items.Count - 1) { _selectedIndex++; RenderCarousel(); }
+
+                if ((newlyPressed & BTN_A) != 0) LaunchSelected();
+                if ((newlyPressed & START) != 0) SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
+                if ((newlyPressed & BTN_B) != 0)
+                {
+                    if (SettingsPopup.IsOpen) SettingsPopup.IsOpen = false;
+                    else Close();
+                }
+            }
+            catch { }
+        }
+
         private void ApplyLanguage()
         {
             bool ru = _lang == "ru";
             TxtEscHint.Text = ru ? "Для выхода Esc" : "Press Esc to exit";
             BtnPlay.Content = ru ? "▶ Запустить" : "▶ Play";
-            TxtNavHint.Text = ru
-                ? "← →  Выбор игры      |      Enter  Запустить      |      Esc  Выход"
-                : "← →  Select game      |      Enter  Play      |      Esc  Exit";
+            LblHintNav.Text = ru ? "Выбор игры" : "Select game";
+            LblHintOptions.Text = ru ? "Настройки (Start)" : "Options (Start)";
+            LblHintPlay.Text = ru ? "Запустить (Enter)" : "Play (Enter)";
+            LblHintBack.Text = ru ? "Выход (Esc)" : "Back (Esc)";
             ChkAutoHide.Content = ru ? "Автоскрытие оригинала" : "Auto-hide original folder";
             ChkGameMode.Content = ru ? "Игровой лаунчер" : "Game launcher mode";
             ChkSteamCovers.Content = ru ? "Обложки из Steam" : "Fetch Steam covers";
@@ -104,8 +190,7 @@ namespace PortalDeck
                 }
             }
         }
-
-        private void RenderCarousel()
+                private void RenderCarousel()
         {
             CarouselPanel.Children.Clear();
             if (_items.Count == 0)
@@ -156,12 +241,10 @@ namespace PortalDeck
                 {
                     if (bmp.PixelHeight >= bmp.PixelWidth)
                     {
-                        // Вертикальный постер 600x900 — заполняет всю карточку
                         card.Child = new System.Windows.Controls.Image { Source = bmp, Stretch = Stretch.UniformToFill };
                     }
                     else
                     {
-                        // Горизонтальный баннер header.jpg — размещаем без обрезки сверху + название снизу
                         var grid = new Grid();
                         var bannerImg = new System.Windows.Controls.Image
                         {
@@ -195,7 +278,6 @@ namespace PortalDeck
                 }
                 else
                 {
-                    // Красивая градиентная заглушка постера
                     var grid = new Grid();
                     var iconCircle = new Border
                     {
@@ -260,7 +342,6 @@ namespace PortalDeck
                 return;
             }
 
-            // Загрузка вшитых обоев из ресурсов приложения (Wallpapers/*.jpg)
             string? embeddedFile = mode switch
             {
                 "bloodborne" => "bloodborne_gothic.jpg",
@@ -325,7 +406,7 @@ namespace PortalDeck
             }
         }
 
-        private void BtnPickBg_Click(object sender, RoutedEventArgs e)
+                private void BtnPickBg_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Images|*.jpg;*.jpeg;*.png;*.webp" };
             if (dlg.ShowDialog() == true)
@@ -360,12 +441,23 @@ namespace PortalDeck
         {
             if (e.Key == Key.Escape)
             {
-                if (SettingsPanel.Visibility == Visibility.Visible) SettingsPanel.Visibility = Visibility.Collapsed;
+                if (SettingsPopup.IsOpen) SettingsPopup.IsOpen = false;
                 else Close();
             }
-            else if (e.Key == Key.Left && _selectedIndex > 0) { _selectedIndex--; RenderCarousel(); }
-            else if (e.Key == Key.Right && _selectedIndex < _items.Count - 1) { _selectedIndex++; RenderCarousel(); }
-            else if (e.Key == Key.Enter) LaunchSelected();
+            else if (e.Key == Key.Left && _selectedIndex > 0)
+            {
+                _selectedIndex--;
+                RenderCarousel();
+            }
+            else if (e.Key == Key.Right && _selectedIndex < _items.Count - 1)
+            {
+                _selectedIndex++;
+                RenderCarousel();
+            }
+            else if (e.Key == Key.Enter)
+            {
+                LaunchSelected();
+            }
         }
 
         private void Window_MouseWheel(object sender, MouseWheelEventArgs e)
@@ -384,7 +476,7 @@ namespace PortalDeck
 
         private void BtnSettings_Click(object sender, RoutedEventArgs e)
         {
-            SettingsPanel.Visibility = SettingsPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
         }
 
         private void Setting_Changed(object sender, RoutedEventArgs e)
@@ -401,6 +493,7 @@ namespace PortalDeck
 
             if (!_portal.IsGameLauncher)
             {
+                SettingsPopup.IsOpen = false;
                 Close();
                 return;
             }
@@ -412,6 +505,7 @@ namespace PortalDeck
 
         private void BtnDeleteWidget_Click(object sender, RoutedEventArgs e)
         {
+            SettingsPopup.IsOpen = false;
             Close();
             _onRemoveWidget();
         }
