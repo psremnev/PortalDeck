@@ -128,9 +128,9 @@
     </Window.Resources>
 
     <Grid Name="RootBgGrid" Background="#0B0C10">
-        <!-- Широкоформатный динамический фон игры -->
-        <Grid IsHitTestVisible="False">
-            <Image Name="ImgBgHero" Stretch="UniformToFill" Opacity="0.58">
+        <!-- Широкоформатный динамический фон игры (ровно по центру без полос по краям) -->
+        <Grid IsHitTestVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ClipToBounds="True">
+            <Image Name="ImgBgHero" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.58">
                 <Image.Effect>
                     <BlurEffect Radius="8"/>
                 </Image.Effect>
