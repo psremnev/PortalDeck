@@ -124,7 +124,11 @@ namespace PortalDeck
                 }
                 else
                 {
-                    var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                    var stack = new StackPanel
+                    {
+                        VerticalAlignment = System.Windows.VerticalAlignment.Center,
+                        HorizontalAlignment = System.Windows.HorizontalAlignment.Center
+                    };
                     stack.Children.Add(new System.Windows.Controls.Image { Source = item.Icon, Width = isCenter ? 72 : 48, Height = isCenter ? 72 : 48, Margin = new Thickness(0, 0, 0, 12) });
                     stack.Children.Add(new TextBlock
                     {
