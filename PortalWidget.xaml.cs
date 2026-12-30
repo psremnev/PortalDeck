@@ -13,12 +13,13 @@ namespace PortalDeck
         private readonly PortalConfig _portal;
         private readonly Action _onChanged;
         private readonly Action<PortalWidget> _onRemove;
-        private static readonly System.Windows.Input.Cursor GrabCursor = FolderHelper.CreateGrabCursor(false);
-        private static readonly System.Windows.Input.Cursor GrabbingCursor = FolderHelper.CreateGrabCursor(true);
         private string _lang;
         private bool _isInitializing = true;
         private List<PortalFileItem> _allItems = new();
         private FileSystemWatcher? _watcher;
+
+        private static readonly System.Windows.Input.Cursor GrabCursor = FolderHelper.CreateGrabCursor(false);
+        private static readonly System.Windows.Input.Cursor GrabbingCursor = FolderHelper.CreateGrabCursor(true);
 
         private double _hue = 240;
         private double _sat = 0.17;
@@ -29,9 +30,6 @@ namespace PortalDeck
         public PortalWidget(PortalConfig portal, string lang, Action onChanged, Action<PortalWidget> onRemove)
         {
             InitializeComponent();
-            HeaderDragGrid.Cursor = GrabCursor;
-            ContentArea.Cursor = GrabCursor;
-            LauncherTileGrid.Cursor = GrabCursor;
             _portal = portal;
             _lang = lang;
             _onChanged = onChanged;
@@ -40,6 +38,9 @@ namespace PortalDeck
             Left = _portal.Left;
             Top = _portal.Top;
             TxtTitle.Text = _portal.Title;
+
+            // Лапка на всём свободном пространстве виджета
+            MainCard.Cursor = GrabCursor;
 
             Deactivated += (_, _) => CommitTitleEdit();
 
@@ -245,15 +246,15 @@ namespace PortalDeck
 
             if (e.LeftButton == MouseButtonState.Pressed)
             {
-                Cursor = GrabbingCursor;
+                MainCard.Cursor = GrabbingCursor;
                 DragMove();
-                Cursor = GrabCursor;
+                MainCard.Cursor = GrabCursor;
                 _portal.Left = Left;
                 _portal.Top = Top;
                 _onChanged();
             }
         }
-        
+
         private void Widget_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (e.Handled) return;
@@ -316,7 +317,6 @@ namespace PortalDeck
 
             if (_portal.IsGameLauncher)
             {
-                // Компактный скруглённый квадрат без растягивания
                 NormalModeGrid.Visibility = Visibility.Collapsed;
                 LauncherTileGrid.Visibility = Visibility.Visible;
                 ResizeMode = ResizeMode.NoResize;
@@ -329,26 +329,29 @@ namespace PortalDeck
             {
                 LauncherTileGrid.Visibility = Visibility.Collapsed;
                 NormalModeGrid.Visibility = Visibility.Visible;
-                ResizeMode = ResizeMode.CanResize;
-                MinWidth = 248;
-                Width = Math.Max(248, _portal.Width);
 
                 if (!_portal.IsExpanded)
                 {
+                    // Запрещаем растягивание в свёрнутом состоянии
                     ContentArea.Visibility = Visibility.Collapsed;
+                    ResizeMode = ResizeMode.NoResize;
+                    MinWidth = 248;
                     MinHeight = 56;
+                    Width = Math.Max(248, _portal.Width);
                     Height = 56;
                     BtnToggle.Content = "▸";
                 }
                 else
                 {
                     ContentArea.Visibility = Visibility.Visible;
+                    ResizeMode = ResizeMode.CanResize;
+                    MinWidth = 248;
                     MinHeight = 146;
+                    Width = Math.Max(248, _portal.Width);
                     Height = Math.Max(146, _portal.Height);
                     BtnToggle.Content = "▾";
                 }
 
-                // Гарантируем, что список файлов обновлён при возврате из лаунчера
                 LoadFiles();
             }
 
@@ -381,7 +384,6 @@ namespace PortalDeck
             _portal.IsGameLauncher = ChkGameMode.IsChecked == true;
             _portal.FetchSteamCovers = ChkSteamCovers.IsChecked == true;
 
-            // Если выключили режим игрового лаунчера — сразу разворачиваем обычный виджет с файлами
             if (wasLauncher && !_portal.IsGameLauncher)
                 _portal.IsExpanded = true;
 
