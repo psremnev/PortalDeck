@@ -188,7 +188,7 @@ namespace PortalDeck
             {
                 try
                 {
-                    string url = $"https://steampowered.com{Uri.EscapeDataString(q)}&l=english&cc=US";
+                    string url = $"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(q)}&l=english&cc=US";
                     string json = await Http.GetStringAsync(url);
                     using var doc = JsonDocument.Parse(json);
 
