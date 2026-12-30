@@ -18,9 +18,9 @@ namespace PortalDeck
         private List<PortalFileItem> _allItems = new();
         private FileSystemWatcher? _watcher;
 
-        private double _hue = 174; // 0..360
-        private double _sat = 0.91; // 0..1
-        private double _val = 0.58; // 0..1
+        private double _hue = 215;
+        private double _sat = 0.50;
+        private double _val = 0.23;
         private bool _isDraggingWheel;
         private bool _isDraggingVal;
 
@@ -34,6 +34,8 @@ namespace PortalDeck
 
             Left = _portal.Left;
             Top = _portal.Top;
+            Width = Math.Max(230, _portal.Width);
+            Height = _portal.IsExpanded && !_portal.IsGameLauncher ? Math.Max(140, _portal.Height) : 56;
             TxtTitle.Text = _portal.Title;
 
             RenderColorWheel();
@@ -199,10 +201,12 @@ namespace PortalDeck
         {
             try
             {
-                var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
-                var brush = new SolidColorBrush(color);
-                MainCard.BorderBrush = brush;
-                BtnColorWheel.Background = brush;
+                var baseColor = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+                // Окрашиваем всё окно выбранным цветом с лёгкой полупрозрачностью
+                var bgColor = System.Windows.Media.Color.FromArgb(232, baseColor.R, baseColor.G, baseColor.B);
+                MainCard.Background = new SolidColorBrush(bgColor);
+                MainCard.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(95, 255, 255, 255));
+                BtnColorWheel.Background = new SolidColorBrush(baseColor);
             }
             catch { }
         }
@@ -213,9 +217,20 @@ namespace PortalDeck
             RadialColorPopup.IsOpen = !RadialColorPopup.IsOpen;
         }
 
+        private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (_isInitializing) return;
+            _portal.Width = Width;
+            if (_portal.IsExpanded && !_portal.IsGameLauncher && Height > 80)
+            {
+                _portal.Height = Height;
+            }
+            _onChanged();
+        }
+
         private void Header_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.LeftButton == MouseButtonState.Pressed && EditTitleBox.Visibility != Visibility.Visible)
+            if (e.LeftButton == MouseButtonState.Pressed && EditTitleBorder.Visibility != Visibility.Visible)
             {
                 DragMove();
                 _portal.Left = Left;
@@ -229,14 +244,14 @@ namespace PortalDeck
             e.Handled = true;
             TxtTitle.Visibility = Visibility.Collapsed;
             EditTitleBox.Text = _portal.Title;
-            EditTitleBox.Visibility = Visibility.Visible;
+            EditTitleBorder.Visibility = Visibility.Visible;
             EditTitleBox.Focus();
             EditTitleBox.SelectAll();
         }
 
         private void CommitTitleEdit()
         {
-            if (EditTitleBox.Visibility != Visibility.Visible) return;
+            if (EditTitleBorder.Visibility != Visibility.Visible) return;
             string newTitle = EditTitleBox.Text.Trim();
             if (!string.IsNullOrEmpty(newTitle))
             {
@@ -244,7 +259,7 @@ namespace PortalDeck
                 TxtTitle.Text = newTitle;
                 _onChanged();
             }
-            EditTitleBox.Visibility = Visibility.Collapsed;
+            EditTitleBorder.Visibility = Visibility.Collapsed;
             TxtTitle.Visibility = Visibility.Visible;
         }
 
@@ -253,40 +268,12 @@ namespace PortalDeck
             if (e.Key == Key.Enter) CommitTitleEdit();
             else if (e.Key == Key.Escape)
             {
-                EditTitleBox.Visibility = Visibility.Collapsed;
+                EditTitleBorder.Visibility = Visibility.Collapsed;
                 TxtTitle.Visibility = Visibility.Visible;
             }
         }
 
         private void EditTitleBox_LostFocus(object sender, RoutedEventArgs e) => CommitTitleEdit();
-
-        private void BtnSearch_Click(object sender, RoutedEventArgs e)
-        {
-            if (SearchBar.Visibility == Visibility.Visible)
-            {
-                SearchBar.Visibility = Visibility.Collapsed;
-                TxtSearch.Text = string.Empty;
-            }
-            else
-            {
-                if (!_portal.IsExpanded && !_portal.IsGameLauncher)
-                {
-                    _portal.IsExpanded = true;
-                    ApplyExpandState();
-                }
-                SearchBar.Visibility = Visibility.Visible;
-                TxtSearch.Focus();
-            }
-        }
-
-        private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            string query = TxtSearch.Text.Trim();
-            if (string.IsNullOrEmpty(query))
-                FilesList.ItemsSource = _allItems;
-            else
-                FilesList.ItemsSource = _allItems.Where(f => f.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
-        }
 
         private void BtnToggle_Click(object sender, RoutedEventArgs e)
         {
@@ -303,17 +290,21 @@ namespace PortalDeck
 
         private void ApplyExpandState()
         {
+            _isInitializing = true;
             if (_portal.IsGameLauncher)
             {
                 _portal.IsExpanded = false;
                 ContentArea.Visibility = Visibility.Collapsed;
+                Height = 56;
                 BtnToggle.Content = "▶";
             }
             else
             {
                 ContentArea.Visibility = _portal.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
+                Height = _portal.IsExpanded ? Math.Max(140, _portal.Height) : 56;
                 BtnToggle.Content = _portal.IsExpanded ? "▾" : "▸";
             }
+            _isInitializing = false;
         }
 
         private void OpenGameLauncher()
@@ -330,7 +321,7 @@ namespace PortalDeck
 
         private void BtnSettings_Click(object sender, RoutedEventArgs e)
         {
-            SettingsPanel.Visibility = SettingsPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
         }
 
         private void Setting_Changed(object sender, RoutedEventArgs e)
@@ -350,6 +341,7 @@ namespace PortalDeck
 
         private void BtnDeleteWidget_Click(object sender, RoutedEventArgs e)
         {
+            SettingsPopup.IsOpen = false;
             _watcher?.Dispose();
             _onRemove(this);
         }
