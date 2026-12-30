@@ -1,0 +1,231 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace PortalDeck
+{
+    public partial class GameLauncherWindow : Window
+    {
+        private readonly PortalConfig _portal;
+        private readonly List<PortalFileItem> _items;
+        private readonly Dictionary<string, ImageSource?> _covers = new();
+        private readonly Action _onSettingsChanged;
+        private readonly Action _onRemoveWidget;
+        private readonly string _lang;
+        private int _selectedIndex;
+        private bool _isInitializing = true;
+
+        public GameLauncherWindow(PortalConfig portal, List<PortalFileItem> items, string lang,
+            Action onSettingsChanged, Action onRemoveWidget)
+        {
+            InitializeComponent();
+            _portal = portal;
+            _items = items;
+            _lang = lang;
+            _onSettingsChanged = onSettingsChanged;
+            _onRemoveWidget = onRemoveWidget;
+
+            TxtLauncherTitle.Text = _portal.Title;
+            ApplyAccentColor();
+            ApplyLanguage();
+
+            ChkAutoHide.IsChecked = _portal.AutoHideOriginal;
+            ChkGameMode.IsChecked = _portal.IsGameLauncher;
+            ChkSteamCovers.IsChecked = _portal.FetchSteamCovers;
+            ChkSteamCovers.Visibility = _portal.IsGameLauncher ? Visibility.Visible : Visibility.Collapsed;
+            _isInitializing = false;
+
+            RenderCarousel();
+            if (_portal.FetchSteamCovers)
+                _ = LoadAllCoversAsync();
+        }
+
+        private void ApplyLanguage()
+        {
+            bool ru = _lang == "ru";
+            TxtEscHint.Text = ru ? "Для выхода Esc" : "Press Esc to exit";
+            BtnPlay.Content = ru ? "▶ Запустить (Enter)" : "▶ Play (Enter)";
+            ChkAutoHide.Content = ru ? "Автоскрытие оригинала" : "Auto-hide original folder";
+            ChkGameMode.Content = ru ? "Игровой лаунчер" : "Game launcher mode";
+            ChkSteamCovers.Content = ru ? "Обложки из Steam" : "Fetch Steam covers";
+            BtnDeleteWidget.Content = ru ? "🗑 Убрать виджет (вернуть папку)" : "🗑 Remove widget (restore folder)";
+        }
+
+        private void ApplyAccentColor()
+        {
+            try
+            {
+                var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(_portal.AccentHex);
+                BtnPlay.Background = new SolidColorBrush(color);
+            }
+            catch { }
+        }
+
+        private async Task LoadAllCoversAsync()
+        {
+            foreach (var item in _items)
+            {
+                var cover = await SteamCoverService.GetCoverAsync(item.DisplayName);
+                if (cover != null)
+                {
+                    _covers[item.FullPath] = cover;
+                    RenderCarousel();
+                }
+            }
+        }
+
+        private void RenderCarousel()
+        {
+            CarouselPanel.Children.Clear();
+            if (_items.Count == 0)
+            {
+                TxtSelectedGame.Text = _lang == "ru" ? "Папка пуста" : "Folder is empty";
+                BtnPlay.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            BtnPlay.Visibility = Visibility.Visible;
+            _selectedIndex = Math.Clamp(_selectedIndex, 0, _items.Count - 1);
+            TxtSelectedGame.Text = _items[_selectedIndex].DisplayName;
+
+            var accentColor = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(_portal.AccentHex);
+            var accentBrush = new SolidColorBrush(accentColor);
+
+            // Показываем до 5 карточек вокруг выбранной (-2 .. +2)
+            for (int offset = -2; offset <= 2; offset++)
+            {
+                int idx = _selectedIndex + offset;
+                if (idx < 0 || idx >= _items.Count) continue;
+
+                var item = _items[idx];
+                bool isCenter = offset == 0;
+                double w = isCenter ? 240 : (Math.Abs(offset) == 1 ? 175 : 135);
+                double h = isCenter ? 360 : (Math.Abs(offset) == 1 ? 262 : 202);
+
+                var card = new Border
+                {
+                    Width = w,
+                    Height = h,
+                    Margin = new Thickness(12, 0, 12, 0),
+                    CornerRadius = new CornerRadius(14),
+                    Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(26, 26, 33)),
+                    BorderBrush = isCenter ? accentBrush : new SolidColorBrush(System.Windows.Media.Color.FromArgb(60, 255, 255, 255)),
+                    BorderThickness = new Thickness(isCenter ? 3 : 1),
+                    Opacity = isCenter ? 1.0 : (Math.Abs(offset) == 1 ? 0.72 : 0.4),
+                    ClipToBounds = true,
+                    Cursor = System.Windows.Input.Cursors.Hand
+                };
+
+                if (_portal.FetchSteamCovers && _covers.TryGetValue(item.FullPath, out var cover) && cover != null)
+                {
+                    card.Child = new System.Windows.Controls.Image { Source = cover, Stretch = Stretch.UniformToFill };
+                }
+                else
+                {
+                    var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                    stack.Children.Add(new System.Windows.Controls.Image { Source = item.Icon, Width = isCenter ? 72 : 48, Height = isCenter ? 72 : 48, Margin = new Thickness(0, 0, 0, 12) });
+                    stack.Children.Add(new TextBlock
+                    {
+                        Text = item.DisplayName,
+                        Foreground = System.Windows.Media.Brushes.White,
+                        FontSize = isCenter ? 15 : 12,
+                        FontWeight = FontWeights.SemiBold,
+                        TextAlignment = TextAlignment.Center,
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(10, 0, 10, 0)
+                    });
+                    card.Child = stack;
+                }
+
+                int capturedIdx = idx;
+                card.MouseLeftButtonDown += (_, _) =>
+                {
+                    if (_selectedIndex == capturedIdx) LaunchSelected();
+                    else { _selectedIndex = capturedIdx; RenderCarousel(); }
+                };
+
+                CarouselPanel.Children.Add(card);
+            }
+        }
+
+        private void LaunchSelected()
+        {
+            if (_items.Count == 0) return;
+            try
+            {
+                Process.Start(new ProcessStartInfo(_items[_selectedIndex].FullPath) { UseShellExecute = true });
+                Close();
+            }
+            catch { }
+        }
+
+        private void BtnPlay_Click(object sender, RoutedEventArgs e) => LaunchSelected();
+
+        private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                if (SettingsPanel.Visibility == Visibility.Visible)
+                    SettingsPanel.Visibility = Visibility.Collapsed;
+                else
+                    Close();
+            }
+            else if (e.Key == Key.Left && _selectedIndex > 0)
+            {
+                _selectedIndex--;
+                RenderCarousel();
+            }
+            else if (e.Key == Key.Right && _selectedIndex < _items.Count - 1)
+            {
+                _selectedIndex++;
+                RenderCarousel();
+            }
+            else if (e.Key == Key.Enter)
+            {
+                LaunchSelected();
+            }
+        }
+
+        private void Window_MouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (e.Delta > 0 && _selectedIndex > 0) { _selectedIndex--; RenderCarousel(); }
+            else if (e.Delta < 0 && _selectedIndex < _items.Count - 1) { _selectedIndex++; RenderCarousel(); }
+        }
+
+        private void BtnSettings_Click(object sender, RoutedEventArgs e)
+        {
+            SettingsPanel.Visibility = SettingsPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void Setting_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isInitializing) return;
+
+            _portal.AutoHideOriginal = ChkAutoHide.IsChecked == true;
+            _portal.IsGameLauncher = ChkGameMode.IsChecked == true;
+            _portal.FetchSteamCovers = ChkSteamCovers.IsChecked == true;
+
+            ChkSteamCovers.Visibility = _portal.IsGameLauncher ? Visibility.Visible : Visibility.Collapsed;
+            FolderHelper.SetFolderHidden(_portal.FolderPath, _portal.AutoHideOriginal);
+            _onSettingsChanged();
+
+            if (!_portal.IsGameLauncher)
+            {
+                Close();
+                return;
+            }
+
+            RenderCarousel();
+            if (_portal.FetchSteamCovers)
+                _ = LoadAllCoversAsync();
+        }
+
+        private void BtnDeleteWidget_Click(object sender, RoutedEventArgs e)
+        {
+            Close();
+            _onRemoveWidget();
+        }
+    }
+}
