@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+<Resource Include="Wallpapers\*.jpg" />
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
