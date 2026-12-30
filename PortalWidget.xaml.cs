@@ -276,7 +276,12 @@ namespace PortalDeck
                 EnableRaisingEvents = true
             };
             _watcher.Created += (_, _) => Dispatcher.Invoke(LoadFiles);
-            _watcher.Deleted += (_, _) => Dispatcher.Invoke(LoadFiles);
+            _watcher.Deleted += (_, e) => Dispatcher.Invoke(() =>
+            {
+                string deletedName = System.IO.Path.GetFileNameWithoutExtension(e.Name ?? "");
+                SteamCoverService.DeleteCover(deletedName);
+                LoadFiles();
+            });
             _watcher.Renamed += (_, _) => Dispatcher.Invoke(LoadFiles);
         }
 
