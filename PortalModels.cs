@@ -194,4 +194,20 @@ namespace PortalDeck
             return bmp;
         }
     }
+
+    public static void DeleteCover(string gameName)
+    {
+        try
+        {
+            string cleanName = Regex.Replace(gameName, @"[^\w\s\-]", "").Trim();
+            if (string.IsNullOrWhiteSpace(cleanName)) return;
+
+            string safeFile = Regex.Replace(cleanName.ToLowerInvariant(), @"\s+", "_") + ".jpg";
+            string cachedPath = Path.Combine(CacheDir, safeFile);
+
+            if (File.Exists(cachedPath))
+                File.Delete(cachedPath);
+        }
+        catch { }
+    }
 }
