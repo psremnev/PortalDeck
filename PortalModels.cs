@@ -24,6 +24,8 @@ namespace PortalDeck
         public bool AutoHideOriginal { get; set; } = true;
         public bool IsGameLauncher { get; set; } = false;
         public bool FetchSteamCovers { get; set; } = true;
+        public string LauncherBgMode { get; set; } = "steam"; // "dark", "steam", "custom"
+        public string CustomBgPath { get; set; } = string.Empty;
     }
 
     public class AppConfig
@@ -208,6 +210,49 @@ namespace PortalDeck
                     File.Delete(cachedPath);
             }
             catch { }
+        }
+
+        public static async Task<ImageSource?> GetHeroBgAsync(string gameName)
+        {
+            try
+            {
+                Directory.CreateDirectory(CacheDir);
+                string cleanName = Regex.Replace(gameName, @"[^\w\s\-]", "").Trim();
+                if (string.IsNullOrWhiteSpace(cleanName)) return null;
+
+                string safeFile = Regex.Replace(cleanName.ToLowerInvariant(), @"\s+", "_") + "_hero.jpg";
+                string cachedPath = Path.Combine(CacheDir, safeFile);
+
+                if (File.Exists(cachedPath))
+                    return LoadImageFromDisk(cachedPath);
+
+                string url = $"https://steampowered.com{Uri.EscapeDataString(cleanName)}&l=english&cc=US";
+                string json = await Http.GetStringAsync(url);
+                using var doc = JsonDocument.Parse(json);
+
+                if (doc.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0)
+                {
+                    int appId = items[0].GetProperty("id").GetInt32();
+                    byte[]? imgBytes = null;
+
+                    try
+                    {
+                        imgBytes = await Http.GetByteArrayAsync($"https://steamstatic.com{appId}/library_hero.jpg");
+                    }
+                    catch
+                    {
+                        imgBytes = await Http.GetByteArrayAsync($"https://steamstatic.com{appId}/header.jpg");
+                    }
+
+                    if (imgBytes != null && imgBytes.Length > 0)
+                    {
+                        await File.WriteAllBytesAsync(cachedPath, imgBytes);
+                        return LoadImageFromDisk(cachedPath);
+                    }
+                }
+            }
+            catch { }
+            return null;
         }
     }
 }
