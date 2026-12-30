@@ -68,7 +68,7 @@
     <Grid>
         <!-- Основной контейнер виджета: перетаскивается за любое пустое место и шапку -->
         <Border Name="MainCard" Background="#EC18181D" BorderBrush="#33FFFFFF" BorderThickness="1.5"
-                CornerRadius="16" Margin="2" MouseLeftButtonDown="DragArea_MouseDown"
+                CornerRadius="16" Margin="2" PreviewMouseLeftButtonDown="MainCard_PreviewMouseDown"
                 MouseRightButtonUp="Widget_MouseRightButtonUp">
             <Grid>
                 <!-- 1. ОБЫЧНЫЙ РЕЖИМ ОКНА -->
@@ -108,6 +108,9 @@
                         </Grid>
 
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Name="BtnOpenFolder" Content="📂" Click="BtnOpenFolder_Click" Width="30" Height="30"
+                                    Margin="0,0,4,0" Cursor="Hand" Foreground="#E4E4E7" FontSize="13.5"
+                                    ToolTip="Открыть папку в Проводнике" Style="{StaticResource GearBtnStyle}"/>
                             <Button Name="BtnToggle" Content="▾" Click="BtnToggle_Click" Width="30" Height="30" Margin="0,0,4,0"
                                     Cursor="Hand" Foreground="White" FontSize="13.5">
                                 <Button.Template>
