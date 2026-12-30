@@ -154,7 +154,6 @@ namespace PortalDeck
         private void ApplyLanguage()
         {
             bool ru = _lang == "ru";
-            TxtEscHint.Text = ru ? "Для выхода Esc" : "Press Esc to exit";
             BtnPlay.Content = ru ? "▶ Запустить" : "▶ Play";
             LblHintNav.Text = ru ? "Выбор игры" : "Select game";
             LblHintOptions.Text = ru ? "Настройки (Start)" : "Options (Start)";
