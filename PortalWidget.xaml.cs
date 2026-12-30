@@ -263,11 +263,62 @@ namespace PortalDeck
             MainCard.Cursor = GrabbingCursor;
             DragMove();
             MainCard.Cursor = GrabCursor;
+            SnapToEdgesAndWidgets();
             _portal.Left = Left;
             _portal.Top = Top;
             _onChanged();
         }
 
+        private void SnapToEdgesAndWidgets()
+        {
+            const double gap = 12.0;      // Ровный отступ от края экрана и между виджетами
+            const double snapDist = 18.0; // Зона срабатывания магнита
+
+            var workArea = SystemParameters.WorkArea;
+            double newLeft = Left;
+            double newTop = Top;
+
+            // 1. Прилипание к краям рабочей области экрана с отступом 12px
+            if (Math.Abs(newLeft - (workArea.Left + gap)) < snapDist)
+                newLeft = workArea.Left + gap;
+            else if (Math.Abs((newLeft + ActualWidth) - (workArea.Right - gap)) < snapDist)
+                newLeft = workArea.Right - gap - ActualWidth;
+
+            if (Math.Abs(newTop - (workArea.Top + gap)) < snapDist)
+                newTop = workArea.Top + gap;
+            else if (Math.Abs((newTop + ActualHeight) - (workArea.Bottom - gap)) < snapDist)
+                newTop = workArea.Bottom - gap - ActualHeight;
+
+            // 2. Прилипание к другим открытым виджетам PortalWidget с отступом 12px
+            foreach (Window w in System.Windows.Application.Current.Windows)
+            {
+                if (w is PortalWidget other && other != this && other.IsVisible)
+                {
+                    // Прилипание по горизонтали (слева или справа от соседа)
+                    if (Math.Abs(newLeft - (other.Left + other.ActualWidth + gap)) < snapDist)
+                        newLeft = other.Left + other.ActualWidth + gap;
+                    else if (Math.Abs((newLeft + ActualWidth + gap) - other.Left) < snapDist)
+                        newLeft = other.Left - ActualWidth - gap;
+
+                    // Выравнивание по левому краю соседа, если один под другим
+                    if (Math.Abs(newLeft - other.Left) < snapDist)
+                        newLeft = other.Left;
+
+                    // Прилипание по вертикали (сверху или снизу от соседа)
+                    if (Math.Abs(newTop - (other.Top + other.ActualHeight + gap)) < snapDist)
+                        newTop = other.Top + other.ActualHeight + gap;
+                    else if (Math.Abs((newTop + ActualHeight + gap) - other.Top) < snapDist)
+                        newTop = other.Top - ActualHeight - gap;
+
+                    // Выравнивание по верхнему краю соседа, если стоят в ряд
+                    if (Math.Abs(newTop - other.Top) < snapDist)
+                        newTop = other.Top;
+                }
+            }
+
+            Left = newLeft;
+            Top = newTop;
+        }
 
         private void Widget_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
