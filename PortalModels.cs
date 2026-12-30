@@ -170,20 +170,39 @@ namespace PortalDeck
 
         private static async Task<(int? appId, string? tinyImage)> SearchSteamAsync(string rawName)
         {
-            string query = NormalizeGameName(rawName);
-            if (string.IsNullOrWhiteSpace(query)) return (null, null);
+            string baseQuery = NormalizeGameName(rawName);
+            if (string.IsNullOrWhiteSpace(baseQuery)) return (null, null);
 
-            string url = $"https://steampowered.com{Uri.EscapeDataString(query)}&l=english&cc=RU";
-            string json = await Http.GetStringAsync(url);
-            using var doc = JsonDocument.Parse(json);
+            // Формируем список вариантов запроса: от полного имени к сокращённым
+            var words = baseQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var queries = new List<string> { baseQuery };
 
-            if (doc.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0)
+            for (int len = words.Length - 1; len >= 1; len--)
             {
-                var first = items[0];
-                int id = first.GetProperty("id").GetInt32();
-                string? tiny = first.TryGetProperty("tiny_image", out var tProp) ? tProp.GetString() : null;
-                return (id, tiny);
+                string sub = string.Join(" ", words.Take(len));
+                if (sub.Length >= 3 && !queries.Contains(sub))
+                    queries.Add(sub);
             }
+
+            foreach (var q in queries)
+            {
+                try
+                {
+                    string url = $"https://steampowered.com{Uri.EscapeDataString(q)}&l=english&cc=US";
+                    string json = await Http.GetStringAsync(url);
+                    using var doc = JsonDocument.Parse(json);
+
+                    if (doc.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0)
+                    {
+                        var first = items[0];
+                        int id = first.GetProperty("id").GetInt32();
+                        string? tiny = first.TryGetProperty("tiny_image", out var tProp) ? tProp.GetString() : null;
+                        return (id, tiny);
+                    }
+                }
+                catch { }
+            }
+
             return (null, null);
         }
 
