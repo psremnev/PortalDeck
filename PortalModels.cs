@@ -296,20 +296,29 @@ namespace PortalDeck
 
                 string cdnHost = "https://shared.akamai.steamstatic.com";
                 string cdnLegacy = "https://cdn.akamai.steamstatic.com";
-                
-                var candidates = new List<string>
-                {
-                   cdnHost + $"/store_item_assets/steam/apps/{appId}/library_600x900_2x.jpg",
-                    cdnHost + $"/store_item_assets/steam/apps/{appId}/library_600x900.jpg",
-                    cdnLegacy + $"/steam/apps/{appId}/library_600x900.jpg",
-                    cdnHost + $"/store_item_assets/steam/apps/{appId}/header.jpg"
-                };
 
+                var candidates = new List<string>();
+
+                // 1. Сначала проверяем вертикальные постеры с актуальным хэшем из tinyImage
+                if (!string.IsNullOrEmpty(tinyImage))
+                {
+                    string cleanTiny = tinyImage.Split('?')[0];
+                    candidates.Add(cleanTiny.Replace("capsule_231x87", "library_600x900_2x"));
+                    candidates.Add(cleanTiny.Replace("capsule_231x87", "library_600x900"));
+                    candidates.Add(cleanTiny.Replace("capsule_231x87", "library_capsule"));
+                }
+
+                // 2. Классические прямые пути к вертикальным постерам
+                candidates.Add(cdnHost + $"/store_item_assets/steam/apps/{appId}/library_600x900_2x.jpg");
+                candidates.Add(cdnHost + $"/store_item_assets/steam/apps/{appId}/library_600x900.jpg");
+                candidates.Add(cdnLegacy + $"/steam/apps/{appId}/library_600x900.jpg");
+
+                // 3. Запасные горизонтальные баннеры (если вертикальный постер отсутствует)
                 if (!string.IsNullOrEmpty(tinyImage))
                 {
                     candidates.Add(tinyImage.Replace("capsule_231x87", "header"));
-                    candidates.Add(tinyImage);
                 }
+                candidates.Add(cdnHost + $"/store_item_assets/steam/apps/{appId}/header.jpg");
 
                 foreach (var coverUrl in candidates)
                 {
