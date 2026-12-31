@@ -245,11 +245,12 @@ namespace PortalDeck
             var source = e.OriginalSource as DependencyObject;
             while (source != null && source != MainCard)
             {
-                if (source is System.Windows.Controls.Primitives.ButtonBase ||
+                if (source == TxtTitle ||
+                    source is System.Windows.Controls.Primitives.ButtonBase ||
                     source is System.Windows.Controls.TextBox ||
                     (source is Border b && b.Tag is string))
                 {
-                    return; // Клик пришёлся по кнопке, полю ввода или ярлыку — пропускаем
+                    return; // Пропускаем клик к заголовку, кнопкам, полю ввода или ярлыкам
                 }
                 source = VisualTreeHelper.GetParent(source);
             }
